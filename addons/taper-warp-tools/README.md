@@ -35,6 +35,7 @@ Each tool can save its own geometry profiles. Both tools share engraving-positio
 
 Open either tool from **Addons**. This menu also contains **About LightBurn Addons…** with the extension version and contact information.
 
+Version 0.4.0 mounts [Telegram Notifications](../telegram-notifications/README.md) in the same menu and bridge. It has separate settings in Windows Credential Manager and does not change warp or placement profiles.
 
 ## Compatibility
 

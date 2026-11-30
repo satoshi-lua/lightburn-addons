@@ -1,9 +1,57 @@
 # Repository architecture
 
-LightBurn Addons is the umbrella project. Each addon owns its source, tests, documentation, screenshots, and build outputs under `addons/<addon-id>/`.
+LightBurn Addons is the umbrella project. An addon directory owns its feature documentation, source, standalone tests, screenshots, and build outputs.
 
-Taper Warp Tools lives in `addons/taper-warp-tools/`. Its native bridge owns the Addons menu after Help. The root README is the catalog; `CONTRIBUTING.md` describes contributions and `.github/` contains issue and pull request templates. Compatibility investigations live under `docs/`.
+```text
+lightburn-addons/
+  README.md                  Addon catalog and project introduction
+  INSTALL.md                 Installation entry point
+  CONTRIBUTING.md            Contribution workflow
+  ROADMAP.md                 Planned work and current status
+  AGENTS.md                  AI-agent instructions
+  build.cmd                  Root build entry point
+  package.cmd                Explicit packaging entry point
+  .github/                   Issue and pull request templates
+  addons/
+    taper-warp-tools/
+      README.md              Feature guide and screenshots
+      INSTALL.md             Setup, profiles, and manual checks
+      src/                   Native bridge, launcher, UI, and geometry
+      tests/                 Standalone C++ tests
+      docs/screenshots/      Feature screenshots
+      build.cmd              Build and run standalone tests
+      package.cmd            Create an archive on explicit request
+      build/                 Ignored compiler output and local runtime files
+      dist/                  Ignored explicitly generated archives
+    telegram-notifications/
+      README.md              Bot setup and manual validation
+      src/                   Bot API, Windows credentials, queue, Qt panel/observer
+      tests/                 Synthetic API and optional standalone Qt checks
+      build.cmd              Standalone notification checks
+      build/                 Ignored test executables
+  docs/
+    COMPATIBILITY.md          Shared compatibility entry point
+    PORTING_WITH_REA.md       Static compatibility investigation workflow
+    lightburn-2.2.01.md       Build-specific findings
+    telegram-notifications-research.md
+```
 
-Root `build.cmd` delegates to the Taper Warp Tools build and standalone tests. Outputs live under the addon in ignored `build/` and `dist/` directories. Packaging is a separate explicit action. Building does not launch LightBurn.
+## Current runtime
 
-The launcher and bridge remain together. Preserve `taper-tools.ini` when changing launcher folders. A future shared runtime should own menu registration so addons do not create duplicate menus or conflicting observers; the current bridge is not a general plugin-discovery API.
+Taper Warp Tools contains both warp dialogs and the current Addons menu integration. Its launcher verifies the selected LightBurn executable, creates a hash-specific backup, and loads a versioned bridge DLL. The bridge uses the matching native adapter and Qt bindings. It does not patch the executable on disk. Version 0.4.0 also mounts the separately owned Telegram addon from this bridge; the build produces one integrated DLL rather than a second independently injected module.
+
+The launcher and bridge stay together in the addon's build or installation directory. Moving source files does not move installed preferences automatically; `taper-tools.ini` remains tied to the folder from which the user runs the launcher.
+
+## Adding another addon
+
+Use `addons/<addon-id>/` with a README describing the workflow, status, prerequisites, and verification boundaries. Add source and tests when implementation begins, then add the addon to the root catalog and build dispatch. A research note alone does not make an addon available.
+
+The present native bridge remains inside Taper Warp Tools. Telegram's protocol, settings, queue, and event-observer implementation live in its own addon directory; its Qt panel currently uses the bridge's UI helpers. This is an explicit integration dependency, not dynamic plugin discovery. The bridge owns the single Addons menu and installs one Telegram observer. A later extraction of reusable Qt helpers and loader infrastructure should preserve those ownership rules rather than add a second menu or duplicate observers.
+
+The notification worker and observer live for the host process. The bridge module is pinned while callbacks exist; main-window destruction detaches the observer and requests worker shutdown. Networking never runs on the GUI thread. Telegram credentials are saved in Windows Credential Manager, independently of the portable warp settings.
+
+## Build entry points
+
+`build.cmd` and `build.cmd taper-warp-tools` build the integrated launcher/bridge and run both addons' standalone tests. `build.cmd telegram-notifications` runs just Telegram's standalone checks and builds the optional Qt observer test. Outputs live under the corresponding addon. Unknown addon IDs fail without building anything. `package.cmd` still packages the integrated launcher through Taper Warp Tools and must be invoked explicitly.
+
+Standalone checks do not start LightBurn. Interactive validation belongs to the user and is recorded separately from compilation and static checks.

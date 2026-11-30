@@ -5,6 +5,7 @@ Each addon documents its supported builds, setup, settings, and removal steps. S
 | Addon | Installation and manual checks |
 | --- | --- |
 | Taper Warp Tools | [Install Taper Warp Tools](addons/taper-warp-tools/INSTALL.md) |
+| Telegram Notifications | [Connect a bot and validate notifications](addons/telegram-notifications/README.md#install-and-connect-your-bot) |
 
 For a local source checkout, open an **x64 Native Tools Command Prompt for VS** in the repository root and run:
 

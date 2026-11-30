@@ -18,7 +18,7 @@ Remove bot tokens, credentials, personal information, and private artwork from a
 
 1. Keep addon-specific code, tests, build scripts, and screenshots in `addons/<addon-id>/`.
 2. Keep changes focused. Preserve existing settings and behavior unless the change explicitly calls for a migration.
-3. Run `build.cmd` from the root in an x64 Visual Studio tools prompt. It builds Taper Warp Tools and runs its standalone tests without launching LightBurn.
+3. Run `build.cmd` from the root in an x64 Visual Studio tools prompt. It builds the integrated tools and runs both addons' standalone tests without launching LightBurn. Telegram tests use fake responses, never real bot credentials or network sends.
 4. Update the affected addon documentation and shared compatibility notes when behavior or support changes.
 5. In the pull request, explain the user-visible change, checks performed, and any checks still pending. Distinguish static evidence, standalone tests, and manual verification.
 
