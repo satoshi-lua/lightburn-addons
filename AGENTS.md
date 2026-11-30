@@ -4,7 +4,7 @@ Read [the architecture guide](docs/ARCHITECTURE.md) and [CONTRIBUTING.md](CONTRI
 
 Keep addon-specific code together. Extract shared infrastructure only when multiple implemented addons need it. Preserve local geometry and position profiles across updates.
 
-From an x64 Visual Studio tools prompt, root `build.cmd` builds Taper Warp Tools and runs its standalone tests. Outputs are in `addons/taper-warp-tools/build/`. Do not generate ZIP files or run `package.cmd` unless the user explicitly requests packaging. Do not commit or push unless requested. Do not select or change the repository license without the maintainer's decision.
+From an x64 Visual Studio tools prompt, root `build.cmd` builds the integrated launcher/bridge and runs both addons' standalone tests. Runtime outputs are in `addons/taper-warp-tools/build/`. Telegram source and tests live in `addons/telegram-notifications/`; `build.cmd telegram-notifications` runs its standalone checks. Do not contact a real bot or write credentials during automated tests. Use synthetic transports. Keep tokens and token-bearing URLs out of logs and source control. Do not generate ZIP files or run `package.cmd` unless the user explicitly requests packaging. Do not commit or push unless requested. Do not select or change the repository license without the maintainer's decision.
 
 ## Updating LightBurn compatibility
 

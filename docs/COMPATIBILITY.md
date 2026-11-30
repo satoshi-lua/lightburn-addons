@@ -22,3 +22,5 @@ Compare the complete hash. The launcher rejects unknown builds and checks the ma
 Maintainers and AI agents should follow [PORTING_WITH_REA.md](PORTING_WITH_REA.md) and the repository's [AGENTS.md](../AGENTS.md). REA is an investigation tool, not an end-user requirement.
 
 Record static findings, standalone checks, and manual results separately. The [Taper Warp Tools manual checks](../addons/taper-warp-tools/INSTALL.md#test-both-tools) describe what the user verifies in LightBurn.
+
+Telegram Notifications 0.4.1 is an implementation candidate for the exact 2.2.01 hash above. Protocol/service tests and a separate-process Qt 6.11.2 observer check passed. Automatic observation stays disabled on 2.1.04. Galvo completion, cancellation, framing, and rotary behavior require the [manual notification checks](../addons/telegram-notifications/README.md#manual-checks). This does not establish support for other controllers or fault paths.

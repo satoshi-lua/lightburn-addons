@@ -11,7 +11,9 @@ This is an unofficial project, maintained independently of LightBurn Software. T
 | Addon | What it does | Status |
 | --- | --- | --- |
 | [Taper Warp Tools](addons/taper-warp-tools/README.md) | Taper Warp v2 and Dual Taper Warp, with vessel profiles, engraving positions, and a movable geometry reference | Implemented; see [compatibility and verification](docs/COMPATIBILITY.md) |
+| [Telegram Notifications](addons/telegram-notifications/README.md) | Sends a Telegram notice when LightBurn reports completion | 0.4.1 candidate for LightBurn 2.2.01 Galvo workflows; user validation pending |
 
+Both addons currently use the same launcher and native bridge. Telegram setup is separate from the warp tools. See the [roadmap](ROADMAP.md) for planned work.
 
 ## Get started
 

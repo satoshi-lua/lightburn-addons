@@ -206,6 +206,7 @@ static void prepareSession(Session& s) {
  }
 }
 #include "native_dialog.h"
+#include "../../telegram-notifications/src/native_telegram.h"
 static void openDialog(bool single) {
  if(opening)return;opening=true;
  try {
@@ -269,9 +270,12 @@ static void installMenu() {
  singleAction=addMenuAction(addons,"Taper Warp v2...",[]{openDialog(true);});
  dualAction=addMenuAction(addons,"Dual Taper Warp...",[]{openDialog(false);});
  qt<void*(*)(void*)>(L"Qt6Widgets.dll","?addSeparator@QMenu@@QEAAPEAVQAction@@XZ")(addons);
+ addMenuAction(addons,"Telegram Notifications...",[]{telegram_ui::open();});
+ telegram_ui::initialize();
+ qt<void*(*)(void*)>(L"Qt6Widgets.dll","?addSeparator@QMenu@@QEAAPEAVQAction@@XZ")(addons);
  addMenuAction(addons,"About LightBurn Addons...",[]{
   const auto text=std::string("LightBurn Addons\nTaper Warp Tools ")+lightburn::packageVersion+
-   "\n\nTaper Warp v2 and Dual Taper Warp\nUnofficial tools and extensions for LightBurn.\n\nContact: motar2kfan@gmail.com";
+   "\n\nTaper Warp v2, Dual Taper Warp and Telegram Notifications\nUnofficial tools and extensions for LightBurn.\n\nContact: motar2kfan@gmail.com";
   MessageBoxA(mainHwnd,text.c_str(),"About LightBurn Addons",MB_OK|MB_ICONINFORMATION);
  });
  target=addons;
