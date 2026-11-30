@@ -1,69 +1,39 @@
-# Taper Warp Tools for LightBurn
+# LightBurn Addons
 
-An unofficial extension that pre-compensates vector designs for engraving on tapered drinkware. It adds two tools below **Taper Warp** in LightBurn's **Laser Tools** menu.
+An independent collection of tools that extend LightBurn, with a place for users and contributors to share improvements, report problems, and propose new addons.
 
-> This project aims to extend LightBurn's capabilities and make it easier to use, with respect for LightBurn and the work of its developers.
+> The intention of this repository is to expand LightBurn's capabilities and make it easier to use, with respect for LightBurn and the work of its developers.
 
-- **Taper Warp v2** uses a virtual reference rectangle so you can position the design within the engraving area.
-- **Dual Taper Warp** models straight sections at the top and bottom and an adjustable curved transition between them.
+This is an unofficial project, maintained independently of LightBurn Software. The current tools appear in **Addons**, after **Help** in LightBurn's menu bar.
 
-Both tools preserve the design height, save their settings separately, and let you compare the compensated preview with the original. **Apply** creates an undo step in LightBurn. Text is converted to paths, and groups may be converted to individual paths. Select vector artwork to use either tool.
+## Addons
 
-Each tool can save its own geometry profiles. Both tools share engraving-position profiles, which capture the center of the current selection and the chosen placement rotation. Enable **Place at saved position** to rotate the warped result by the chosen angle and center it at that position. One **Undo** reverses the warp, rotation, and placement.
-
-**Place Geometry Reference…** adds a movable T1 rectangle to the canvas for calibrating an engraving position. Profiles saved from the rectangle keep the artwork's **Distance from top** relative to the engraving area.
-
-## Screenshots
-
-**Dual Taper Warp** previews compensation across three vessel zones. The dialog shows the selected geometry and engraving position profiles.
-
-![Dual Taper Warp with saved geometry and position profiles and a three-zone vessel preview](docs/screenshots/dual-taper-warp.png)
-
-**Place Geometry Reference** lets you move or rotate the T1 rectangle on the LightBurn canvas. Select **Confirm Position** when it is in place.
-
-![Selected horizontal T1 rectangle on the LightBurn canvas beside the Confirm Position and Cancel buttons](docs/screenshots/place-geometry-reference.png)
-
-**Save Position Profile** shows the captured coordinates and rotation so you can check them before naming the profile.
-
-![Save Position Profile dialog showing the captured X and Y coordinates and a 90-degree counterclockwise rotation](docs/screenshots/save-position-profile.png)
-
-**Taper Warp v2** shows the compensated design inside the virtual reference rectangle. The selected position profile controls where the result goes on the canvas.
-
-![Taper Warp v2 with a virtual reference rectangle, Distance from top control, and saved engraving position](docs/screenshots/taper-warp-v2-dialog.png)
-
-Both tools appear under **Taper Warp** in the **Laser Tools** menu.
-
-![LightBurn Laser Tools menu showing Taper Warp v2 and Dual Taper Warp below Taper Warp](docs/screenshots/laser-tools-menu.png)
-
-## Compatibility
-
-The Windows x64 launcher verifies the full executable SHA-256 and checks the mapped image before loading the extension.
-
-| LightBurn | Executable SHA-256 | Verification |
+| Addon | What it does | Status |
 | --- | --- | --- |
-| 2.1.04 | `68a80dabab4b05c3773a231d3aaaa0adf64df61b4bee2aeced6fa369b0ef149b` | Existing adapter carried forward |
-| 2.2.01 | `1c7c1d2d0843535bcd3188b569ca2b1ace5c1281eb0324de9aa881ebb65b4b3b` | Static checks and standalone tests passed. |
+| [Taper Warp Tools](addons/taper-warp-tools/README.md) | Taper Warp v2 and Dual Taper Warp, with vessel profiles, engraving positions, and a movable geometry reference | Implemented; see [compatibility and verification](docs/COMPATIBILITY.md) |
 
-See the [installation guide](INSTALL.md) for the portable ZIP and manual test steps.
 
-## Build and package
+## Get started
 
-Install Visual Studio 2022 or Build Tools with the x64 C++ tools and Windows SDK. Open **x64 Native Tools Command Prompt for VS** in the repository folder.
+- **Use the tools:** follow the [installation guide](INSTALL.md).
+- **See the interface:** view the [Taper Warp Tools screenshots](addons/taper-warp-tools/README.md#screenshots).
+- **Check your LightBurn build:** read [compatibility](docs/COMPATIBILITY.md).
+- **Build locally:** install the Visual Studio 2022 x64 C++ tools and Windows SDK, open an **x64 Native Tools Command Prompt for VS**, and run `build.cmd` from the repository root. The launcher and DLL are written to `addons/taper-warp-tools/build/`.
 
-```bat
-build.cmd
-```
+End users do not need REA or a Qt SDK. REA is used for compatibility investigations by maintainers and AI agents. Building the existing source requires neither LightBurn files nor a Qt SDK.
 
-The script builds the launcher and DLL in `build/` and runs the compensation, preview and build-profile tests without starting LightBurn. Building requires neither the Qt SDK nor any LightBurn files. To create the portable ZIP and its SHA-256 checksum, run this from the same prompt.
+## Help improve the project
 
-```bat
-package.cmd
-```
+You can contribute reproducible bug reports, compatibility checks, documentation, translations, addon ideas, or code. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Use the repository's [issue templates](https://github.com/satoshi-lua/lightburn-addons/issues/new/choose) to report a problem or suggest a tool.
 
-The package is written to `dist/`.
+The [architecture guide](docs/ARCHITECTURE.md) explains the repository layout. [AGENTS.md](AGENTS.md) contains instructions for AI-assisted work, including compatibility and interactive-testing boundaries.
 
-See the [REA porting guide](docs/PORTING_WITH_REA.md) for updating the adapter when LightBurn releases a new build.
+## Project status and licensing
+
+Current runtime support is Windows x64 and is tied to exact LightBurn executable builds. LightBurn is a separate product and is not distributed here. This project does not bypass licensing, activation, trial limits, or paid features.
+
+An open-source license has not yet been selected for this repository. Public source availability does not by itself grant general reuse or redistribution rights. Licensing is a pending maintainer decision.
 
 ## Contact
 
-For questions or feedback about this project, email [motar2kfan@gmail.com](mailto:motar2kfan@gmail.com).
+For project questions or feedback, email [motar2kfan@gmail.com](mailto:motar2kfan@gmail.com). For issues others can reproduce or help resolve, a GitHub issue keeps the discussion available to the community.

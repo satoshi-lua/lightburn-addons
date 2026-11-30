@@ -1,31 +1,12 @@
 @echo off
 setlocal
-if /i not "%VSCMD_ARG_TGT_ARCH%"=="x64" (
-  echo Open "x64 Native Tools Command Prompt for VS" and run build.cmd.
-  exit /b 1
-)
-pushd "%~dp0" || exit /b 1
-if not exist "build\" mkdir "build" || goto :failed
-pushd "build" || goto :failed
+set "LIGHTBURN_ADDON_ID=%~1"
+if "%LIGHTBURN_ADDON_ID%"=="" set "LIGHTBURN_ADDON_ID=taper-warp-tools"
+if not "%~2"=="" goto :usage
+if /i not "%LIGHTBURN_ADDON_ID%"=="taper-warp-tools" goto :usage
+call "%~dp0addons\taper-warp-tools\build.cmd"
+exit /b %errorlevel%
 
-cl /nologo /std:c++17 /utf-8 /EHsc /O2 /MT /LD "..\src\native_bridge.cpp" /link /OUT:native_bridge_v0312.dll user32.lib || goto :build_failed
-cl /nologo /std:c++17 /utf-8 /EHsc /O2 /MT "..\src\launcher.cpp" /link /SUBSYSTEM:WINDOWS /OUT:TaperWarpTools.exe user32.lib || goto :build_failed
-
-cl /nologo /std:c++17 /utf-8 /EHsc /MT "..\tests\test_compensation.cpp" || goto :build_failed
-test_compensation.exe || goto :build_failed
-cl /nologo /std:c++17 /utf-8 /EHsc /MT "..\tests\test_preview_svg.cpp" || goto :build_failed
-test_preview_svg.exe || goto :build_failed
-cl /nologo /std:c++17 /utf-8 /EHsc /MT "..\tests\test_lightburn_profile.cpp" || goto :build_failed
-test_lightburn_profile.exe || goto :build_failed
-cl /nologo /std:c++17 /utf-8 /EHsc /MT "..\tests\test_presets.cpp" || goto :build_failed
-test_presets.exe || goto :build_failed
-
-popd
-popd
-exit /b 0
-
-:build_failed
-popd
-:failed
-popd
+:usage
+echo Usage: build.cmd [taper-warp-tools]
 exit /b 1

@@ -226,13 +226,13 @@ static void openDialog(bool single) {
   MessageBoxA(mainHwnd,e.what(),"Dual Taper Warp",MB_OK|MB_ICONINFORMATION);log(e.what());
  }
 }
-static void* addMenuAction(void* target,void* before,const char* name,bool single) {
+static void* addMenuAction(void* target,const char* name,std::function<void()> callback) {
  String title;stringInit(title,name);
  void* action=allocate(0x100);
  qt<void*(*)(void*,const void*,void*)>(L"Qt6Gui.dll","??0QAction@@QEAA@AEBVQString@@PEAVQObject@@@Z")(action,&title,mainWidget);
  stringFree(title);
- connectCallback(action,"?triggered@QAction@@QEAAX_N@Z","?staticMetaObject@QAction@@2UQMetaObject@@B",L"Qt6Gui.dll",mainWidget,[single]{openDialog(single);});
- qt<void(*)(void*,void*,void*)>(L"Qt6Widgets.dll","?insertAction@QWidget@@QEAAXPEAVQAction@@0@Z")(target,before,action);
+ connectCallback(action,"?triggered@QAction@@QEAAX_N@Z","?staticMetaObject@QAction@@2UQMetaObject@@B",L"Qt6Gui.dll",mainWidget,std::move(callback));
+ qt<void(*)(void*,void*,void*)>(L"Qt6Widgets.dll","?insertAction@QWidget@@QEAAXPEAVQAction@@0@Z")(target,nullptr,action);
  return action;
 }
 static void *singleAction=nullptr,*dualAction=nullptr;
@@ -251,20 +251,33 @@ static void updateMenuState() {
 static void installMenu() {
  auto taper=findAction(mainWidget);
  if(!taper)throw std::runtime_error("Could not find actionTaper_Warp.");
- void* target=nullptr;void* before=nullptr;
+ void* target=nullptr;
  for(auto menu:menus) {
   List actions;
   qt<void*(*)(void*,List*)>(L"Qt6Widgets.dll","?actions@QWidget@@QEBA?AV?$QList@PEAVQAction@@@@XZ")(menu,&actions);
-  for(int64_t i=0;i<actions.size;i++)if(actions.data[i]==taper) {target=menu;before=i+1<actions.size?actions.data[i+1]:nullptr;}
+  for(int64_t i=0;i<actions.size;i++)if(actions.data[i]==taper)target=menu;
   releaseList(actions);
  }
  if(!target)throw std::runtime_error("Could not find the Taper Warp menu.");
  taperMenu=target;
- singleAction=addMenuAction(target,before,"Taper Warp v2",true);
- dualAction=addMenuAction(target,before,"Dual Taper Warp",false);
+ auto bar=qt<void*(*)(void*)>(L"Qt6Widgets.dll","?menuBar@QMainWindow@@QEBAPEAVQMenuBar@@XZ")(mainWidget);
+ if(!bar)throw std::runtime_error("Could not find the LightBurn menu bar.");
+ String title;stringInit(title,"Addons");
+ auto addons=qt<void*(*)(void*,const void*)>(L"Qt6Widgets.dll","?addMenu@QMenuBar@@QEAAPEAVQMenu@@AEBVQString@@@Z")(bar,&title);
+ stringFree(title);
+ if(!addons)throw std::runtime_error("Could not create the Addons menu.");
+ singleAction=addMenuAction(addons,"Taper Warp v2...",[]{openDialog(true);});
+ dualAction=addMenuAction(addons,"Dual Taper Warp...",[]{openDialog(false);});
+ qt<void*(*)(void*)>(L"Qt6Widgets.dll","?addSeparator@QMenu@@QEAAPEAVQAction@@XZ")(addons);
+ addMenuAction(addons,"About LightBurn Addons...",[]{
+  const auto text=std::string("LightBurn Addons\nTaper Warp Tools ")+lightburn::packageVersion+
+   "\n\nTaper Warp v2 and Dual Taper Warp\nUnofficial tools and extensions for LightBurn.\n\nContact: motar2kfan@gmail.com";
+  MessageBoxA(mainHwnd,text.c_str(),"About LightBurn Addons",MB_OK|MB_ICONINFORMATION);
+ });
+ target=addons;
  connectCallback(target,"?aboutToShow@QMenu@@QEAAXXZ","?staticMetaObject@QMenu@@2UQMetaObject@@B",L"Qt6Widgets.dll",mainWidget,[]{updateMenuState();});
  updateMenuState();
- log("Installed Taper Warp v2 and Dual Taper Warp below Taper Warp");
+ log("Installed Taper Warp v2 and Dual Taper Warp in the Addons menu");
  std::ofstream(home/L"ready.txt")<<GetCurrentProcessId()<<" "<<lightburn::packageVersion;
 }
 static LRESULT CALLBACK getMessage(int code,WPARAM w,LPARAM l) {

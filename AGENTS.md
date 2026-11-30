@@ -1,4 +1,12 @@
-# Updating LightBurn compatibility
+# Working on LightBurn Addons
+
+Read [the architecture guide](docs/ARCHITECTURE.md) and [CONTRIBUTING.md](CONTRIBUTING.md) before changing the layout or adding an addon. The root README is the collection catalog. Taper Warp Tools source, tests, screenshots, and build scripts live in `addons/taper-warp-tools/`.
+
+Keep addon-specific code together. Extract shared infrastructure only when multiple implemented addons need it. Preserve local geometry and position profiles across updates.
+
+From an x64 Visual Studio tools prompt, root `build.cmd` builds Taper Warp Tools and runs its standalone tests. Outputs are in `addons/taper-warp-tools/build/`. Do not generate ZIP files or run `package.cmd` unless the user explicitly requests packaging. Do not commit or push unless requested. Do not select or change the repository license without the maintainer's decision.
+
+## Updating LightBurn compatibility
 
 Use [the REA porting guide](docs/PORTING_WITH_REA.md) when a LightBurn update changes the executable, its Qt libraries, or the internal interfaces used by this extension. Start with the installed executable's SHA-256 and the last supported build. Reuse matching static evidence where available.
 
