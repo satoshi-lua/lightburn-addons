@@ -92,6 +92,7 @@ struct NativeDialog {
  void* dialog=nullptr;
  std::array<void*,6> spins{};
  void *positionSlider=nullptr,*curve=nullptr,*curveText=nullptr,*transition=nullptr,*preview=nullptr,*error=nullptr,*apply=nullptr,*zones=nullptr;
+ void *strength=nullptr,*strengthText=nullptr;
  void *place=nullptr,*positionText=nullptr;
  PresetPicker geometryPicker,positionPicker,rotationPicker;
  static constexpr std::array rotations{dtw::Rotation::None,dtw::Rotation::Clockwise,dtw::Rotation::Counterclockwise,dtw::Rotation::HalfTurn};
@@ -193,6 +194,7 @@ struct NativeDialog {
   const double values[]={p.top,p.upper,p.bottom,p.lower,p.height};
   for(int i=0;i<5;++i)if(spins[i])spinSet(spins[i],values[i]*unitScale);
   if(curve)sliderSet(curve,int(std::lround(p.curve*100)));
+  if(strength)sliderSet(strength,int(std::lround(p.strength*100)));
   update();
  }
  dtw::Rotation selectedRotation() const {
@@ -387,6 +389,12 @@ struct NativeDialog {
   for(int i=0;i<5;i++)if(!source.single||i==0||i==2||i==4) {
    spins[i]=spin(group,settings.get(keys[i],defaults[i]),i==1||i==3);row(form,names[i],spins[i]);
   }
+  if(source.single) {
+   strength=slider(group,100,int(std::clamp(settings.get("deformationPercent",100),0.,100.)));
+   strengthText=label(group,"");auto amountRow=boxLayout(false);addWidget(amountRow,strength,1);addWidget(amountRow,strengthText);
+   NativeString name(tr("Deformación","Deformation"));
+   qt<void(*)(void*,const void*,void*)>(L"Qt6Widgets.dll","?addRow@QFormLayout@@QEAAXAEBVQString@@PEAVQLayout@@@Z")(form,&name,amountRow);
+  }
   if(!source.single) {
    curve=slider(group,100,int(std::clamp(settings.get("curvePercent",49),0.,100.)));
    curveText=label(group,"");auto cr=boxLayout(false);addWidget(cr,curve,1);addWidget(cr,curveText);
@@ -433,7 +441,7 @@ struct NativeDialog {
  Params parameters()const {
   return {spinValue(spins[0])/unitScale,spinValue(spins[1])/unitScale,
           spinValue(spins[2])/unitScale,spinValue(spins[3])/unitScale,
-          spinValue(spins[4])/unitScale,curve?sliderValue(curve)/100.:0.,spinValue(spins[5])/unitScale};
+          spinValue(spins[4])/unitScale,curve?sliderValue(curve)/100.:0.,spinValue(spins[5])/unitScale,strength?sliderValue(strength)/100.:1.};
  }
  dtw::PreviewTheme theme()const {
   auto palette=qt<const void*(*)(void*)>(L"Qt6Widgets.dll","?palette@QWidget@@QEBAAEBVQPalette@@XZ")(preview);
@@ -452,13 +460,14 @@ struct NativeDialog {
    else {sv=maxOffset?int(std::lround(ov/maxOffset*10000)):0;sliderSet(positionSlider,sv);}
    lastOffset=ov;lastSlider=sv;auto p=parameters();
    if(curveText)setText(curveText,std::to_string(sliderValue(curve))+" %");
+   if(strengthText)setText(strengthText,std::to_string(sliderValue(strength))+" %");
    if(transition) {std::ostringstream value;value<<std::fixed<<std::setprecision(2)<<(p.height-p.upper-p.lower)*unitScale<<" "<<unit;setText(transition,value.str());}
    try {validate(p,source);setText(error,"");setEnabled(apply,true);}
    catch(const std::exception&) {setText(error,tr("Revisa las medidas: la transición debe ser positiva y el diseño debe caber en la referencia.","Check dimensions: the transition must be positive and the design must fit the reference."));setEnabled(apply,false);updating=false;return;}
    auto r=qt<const int*(*)(void*)>(L"Qt6Widgets.dll","?geometry@QWidget@@QEBAAEBVQRect@@XZ")(preview);
    int width=std::clamp(r[2]-r[0]+1,610,2400),height=std::clamp(r[3]-r[1]+1,480,1800);
    const auto colors=theme();bool showZones=checked(zones);
-   std::ostringstream key;key.imbue(std::locale::classic());key<<std::setprecision(17)<<p.top<<','<<p.upper<<','<<p.bottom<<','<<p.lower<<','<<p.height<<','<<p.curve<<','<<p.offset<<','<<width<<','<<height<<','<<original<<','<<showZones<<','<<colors.background<<colors.text<<colors.accent;
+   std::ostringstream key;key.imbue(std::locale::classic());key<<std::setprecision(17)<<p.top<<','<<p.upper<<','<<p.bottom<<','<<p.lower<<','<<p.height<<','<<p.curve<<','<<p.offset<<','<<p.strength<<','<<width<<','<<height<<','<<original<<','<<showZones<<','<<colors.background<<colors.text<<colors.accent;
    if(key.str()!=lastRenderKey) {
     auto svg=dtw::previewSvg(p,source.single,source.maxx-source.minx,source.previewPaths,width,height,original,showZones,english,unitScale,unit,colors);
     alignas(16) byte pixmap[128]{};
@@ -491,6 +500,7 @@ struct NativeDialog {
    double values[]={p.top,p.upper,p.bottom,p.lower,p.height,p.offset};
    for(int i=0;i<6;i++)settings.set(keys[i],values[i]);
    settings.set("curvePercent",p.curve*100);settings.set("showZones",checked(zones)?1:0);
+   if(source.single)settings.set("deformationPercent",p.strength*100);
   }catch(const std::exception&){/* Keep previous valid dimensions. */}
  }
  static void CALLBACK finishPlacementFocus(HWND,UINT,UINT_PTR timerId,DWORD) {

@@ -12,6 +12,15 @@ int main() {
  const auto& saved=storedGeometry.front().geometry;
  assert(saved.top==80 && saved.upper==60 && saved.bottom==70 && saved.lower==20);
  assert(saved.height==108 && saved.curve==.49 && saved.offset==0);
+ assert(saved.strength==1.);
+ Parameters partial{87,0,73,0,143,0,20,.45};
+ auto amounts=decodePresets<GeometryPreset>(encodePresets<GeometryPreset>({{"Partial",partial}})+
+  "\"Legacy\" 87 0 73 0 143 0   \n\"Zero\" 87 0 73 0 143 0 0\n\"Invalid\" 87 0 73 0 143 0 1.1\n\"Corrupt\" 87 0 73 0 143 0 text\n",
+  [](const auto& entry){return validGeometry(entry.geometry);});
+ assert(amounts.size()==3&&amounts[0].geometry.strength==.45&&amounts[1].geometry.strength==1.&&amounts[2].geometry.strength==0.);
+ const double fullX=warpedX(20,0,100,partial,true);
+ partial.strength=0;assert(warpedX(20,0,100,partial,true)==20);
+ partial.strength=1;assert(std::abs(fullX-(20+.45*(warpedX(20,0,100,partial,true)-20)))<1e-12);
 
  const std::vector<PositionPreset> positions{
   {"Rotary setup",{{135.123456789,-100},Rotation::Clockwise}},
