@@ -2,7 +2,7 @@
 
 Part of [LightBurn Addons](../../README.md). Sends a Telegram message when LightBurn reports a completed engraving operation.
 
-**Status:** implementation candidate in version 0.4.1. Automatic completion observation is restricted to the investigated LightBurn **2.2.01 Windows x64 executable hash** in the [research notes](../../docs/telegram-notifications-research.md). Initial investigation covers Galvo workflows. Real controller behavior, cancellation, and rotary completion still require the user's manual checks. LightBurn 2.1.04 keeps its warp tools and can use Telegram connection tests, but automatic notifications cannot be enabled there.
+**Status:** implemented and validated by the user in LightBurn 2.2.01 with the rotary/split workflow. Automatic completion observation is restricted to the investigated LightBurn **2.2.01 Windows x64 executable hash** in the [research notes](../../docs/telegram-notifications-research.md). Initial investigation covers Galvo workflows; the reported manual validation covers the user's rotary/split setup. LightBurn 2.1.04 keeps its warp tools and can use Telegram connection tests, but automatic notifications cannot be enabled there.
 
 ## Install and connect your bot
 
@@ -32,7 +32,7 @@ Request results and the latest completion delivery status appear in the panel. T
 
 The addon passively observes event type 1025 on the verified main-window QObject. It leaves LightBurn's normal event handling and sound preference unchanged. It does not call controller completion routines or alter document geometry.
 
-Starting in 0.4.1, repeated completion announcements are deduplicated using the controller worker's execution-start timer and identity on the verified JCZ/EZCad3/BSL layouts. This distinguishes executions independently of their displayed completion timestamp; two jobs completed in the same second remain eligible. If a stable identity cannot be read, the addon preserves the native event instead of guessing from a time window. Diagnostic lines report whether an event was new, repeated, or lacked an identity, without recording credentials or raw addresses. Manual rotary validation is still required.
+Starting in 0.4.1, repeated completion announcements are deduplicated using the controller worker's execution-start timer and identity on the verified JCZ/EZCad3/BSL layouts. This distinguishes executions independently of their displayed completion timestamp; two jobs completed in the same second remain eligible. If a stable identity cannot be read, the addon preserves the native event instead of guessing from a time window. Diagnostic lines report whether an event was new, repeated, or lacked an identity, without recording credentials or raw addresses. The user has confirmed notification behavior in the rotary/split workflow after this correction.
 
 Messages contain a completion notice and the PC's local completion date and time. They do not claim to measure physical engraving quality. Duration and project/device names are not part of this first version.
 
@@ -40,7 +40,7 @@ Networking runs in a worker thread with timeouts and a bounded queue. The sender
 
 ## Manual checks
 
-The user performs all checks in LightBurn. Start with a disposable project and verify:
+The user has validated notifications in the rotary/split workflow. Use the following checklist when testing another setup or a future compatibility update; it is not a list of tests individually reported by the user. Start with a disposable project and verify:
 
 - Test message reaches the intended chat.
 - A normally completed operation produces one notification, including with LightBurn's completion sound disabled.
