@@ -2,7 +2,7 @@
 
 Investigation date: 2026-11-27. This is a design and compatibility assessment, not an implemented notification feature.
 
-Implementation follow-up: version 0.4.0 now contains a [notification candidate](../addons/telegram-notifications/README.md). The findings below describe the preceding static investigation. Protocol/service tests and an isolated Qt 6.11.2 observer test have passed; interactive LightBurn and real Telegram validation remain with the user.
+Implementation follow-up: version 0.4.0 now contains a [notification candidate](../addons/telegram-notifications/README.md). The findings below describe the preceding static investigation. Protocol/service tests and an isolated Qt 6.11.2 observer test have passed; the user subsequently confirmed real Telegram notifications in the LightBurn 2.2.01 rotary/split workflow.
 
 ## Target and method
 
@@ -58,7 +58,7 @@ Use the host's completion event as the initial notification boundary. Do not cle
 
 No notification code, credential configuration, executable build, or ZIP was created as part of this assessment.
 
-## Manual validation still required
+## Manual validation record and regression checklist
 
 ### 0.4.1 duplicate-announcement follow-up
 
@@ -74,7 +74,7 @@ The fix keys known Galvo completions to the current worker's execution-start tim
 
 The matching GetJobTime methods establish the pointer/timer offsets. JCZ BeginExecution starts its timer at RVA `0x8a591c`; EZCad3 at `0x8a55f0`. Qt6Core's QElapsedTimer::start writes the timer's native start state. The notification observer reads a stable two-word snapshot without calling the state-dependent GetJobTime getter. Access uses ReadProcessMemory on the current process, checks the exact protocol vtable, rejects invalid/unstable reads, and never changes controller state.
 
-A bounded history suppresses repeated known identities. Unidentified announcements are preserved; this may still allow duplicates on an unrecognized layout. Static matching and synthetic regression tests do not establish the exact runtime cause of the user's report or replace the next manual rotary check. The history is process-local and the user must close LightBurn before loading the new DLL; an old loaded observer is not replaced by compilation.
+A bounded history suppresses repeated known identities. Unidentified announcements are preserved; this may still allow duplicates on an unrecognized layout. Static matching and synthetic regression tests do not establish the exact runtime cause of the user's report. The user subsequently confirmed notification behavior in the rotary/split workflow. The history is process-local and the user must close LightBurn before loading the new DLL; an old loaded observer is not replaced by compilation.
 
 The user performs these checks after implementation, using a disposable project:
 
@@ -92,4 +92,4 @@ The user performs these checks after implementation, using a disposable project:
 | Two short jobs in succession | Neither completion is discarded |
 | Offline PC or Telegram error | LightBurn remains responsive; delivery error reported locally |
 
-The physical controller failure/disconnection paths, non-Galvo protocols, event-filter runtime behavior, and all manual cases above remain unverified. The static result is sufficient to start a narrowly scoped Galvo implementation, not to declare universal controller support.
+The user confirmed working notifications in the rotary/split workflow. This confirmation is not an itemized report of every scenario above and does not establish universal controller support. Keep this checklist for regression testing and compatibility investigations.
