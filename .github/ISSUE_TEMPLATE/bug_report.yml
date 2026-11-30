@@ -1,0 +1,45 @@
+name: Bug report
+description: Report a reproducible problem with an addon.
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: "Do not attach bot tokens, private artwork, LightBurn binaries, PDBs, or raw analysis evidence."
+  - type: input
+    id: addon
+    attributes:
+      label: Addon and addon version
+      placeholder: Taper Warp Tools 0.3.13
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: LightBurn version, Windows version, and controller model
+    validations:
+      required: true
+  - type: input
+    id: executable_hash
+    attributes:
+      label: LightBurn.exe SHA-256
+      description: Run Get-FileHash on your LightBurn.exe in PowerShell if available.
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include settings, selected artwork types, and the exact action that fails.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Include the exact error and redacted logs or screenshots when useful.
+    validations:
+      required: true

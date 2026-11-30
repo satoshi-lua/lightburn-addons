@@ -1,5 +1,7 @@
 /build/
 /dist/
+/addons/*/build/
+/addons/*/dist/
 /.rea/
 backups/
 *.exe

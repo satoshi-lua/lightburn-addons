@@ -42,4 +42,4 @@ RVAs relative to the loaded executable, derived by matching the 2.1.04 and 2.2.0
 ## Verification status
 
 - **Standalone:** Windows x64 build, compensation tests, SVG preview tests, both exact executable hashes, unknown-hash rejection and mapped guard rejection passed.
-- **Manual:** 2.2.01 remains a candidate until the user verifies menu placement, preview, Cancel, Apply, Undo and Redo for both tools in the editor, including a non-default project page. See the [manual test steps](../INSTALL.md#test-both-tools).
+- **Manual:** 2.2.01 remains a candidate until the user verifies menu placement, preview, Cancel, Apply, Undo and Redo for both tools in the editor, including a non-default project page. See the [manual test steps](../addons/taper-warp-tools/INSTALL.md#test-both-tools).

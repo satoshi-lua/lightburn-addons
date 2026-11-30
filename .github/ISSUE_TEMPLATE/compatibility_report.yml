@@ -1,0 +1,28 @@
+name: Compatibility report
+description: Request a LightBurn build update or share manual verification results.
+title: "[Compatibility]: "
+body:
+  - type: input
+    id: versions
+    attributes:
+      label: Addon version, LightBurn version, and Windows version
+    validations:
+      required: true
+  - type: input
+    id: hash
+    attributes:
+      label: Full LightBurn.exe SHA-256
+    validations:
+      required: true
+  - type: textarea
+    id: results
+    attributes:
+      label: What has been checked?
+      description: Distinguish static analysis, standalone tests, and manual checks. Describe menu, previews, Cancel, Apply, Undo, Redo, and profiles where applicable. If requesting support, explain the launcher's rejection.
+    validations:
+      required: true
+  - type: textarea
+    id: limitations
+    attributes:
+      label: Failures or checks still pending
+      description: Do not upload proprietary binaries, PDBs, raw disassembly, credentials, or private artwork.
