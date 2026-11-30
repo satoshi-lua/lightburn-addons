@@ -7,6 +7,7 @@ An unofficial extension that pre-compensates vector designs for engraving on tap
 > This project aims to extend LightBurn's capabilities and make it easier to use, with respect for LightBurn and the work of its developers.
 
 - **Taper Warp v2** uses a virtual reference rectangle so you can position the design within the engraving area.
+- Its **Deformation** slider blends the horizontal compensation from **0%** (original shape) to **100%** (full compensation). The preview and Apply use the same amount. Geometry profiles save this value; existing profiles default to 100%.
 - **Dual Taper Warp** models straight sections at the top and bottom and an adjustable curved transition between them.
 
 Both tools preserve the design height, save their settings separately, and let you compare the compensated preview with the original. **Apply** creates an undo step in LightBurn. Text is converted to paths, and groups may be converted to individual paths. Select vector artwork to use either tool.

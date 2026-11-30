@@ -23,7 +23,8 @@ inline bool validGeometry(const Parameters& p) {
  return std::isfinite(p.top) && std::isfinite(p.bottom) && std::isfinite(p.height)
      && std::isfinite(p.upper) && std::isfinite(p.lower) && std::isfinite(p.curve)
      && p.top>0 && p.bottom>0 && p.top/p.bottom>=.1 && p.top/p.bottom<=10
-     && p.upper>=0 && p.lower>=0 && p.height-p.upper-p.lower>0 && p.curve>=0 && p.curve<=1;
+     && p.upper>=0 && p.lower>=0 && p.height-p.upper-p.lower>0 && p.curve>=0 && p.curve<=1
+     && std::isfinite(p.strength) && p.strength>=0 && p.strength<=1;
 }
 
 struct GeometryPreset { std::string name; Parameters geometry; };
@@ -31,11 +32,17 @@ struct PositionPreset { std::string name; Placement placement; };
 
 inline std::ostream& operator<<(std::ostream& out,const GeometryPreset& entry) {
  const auto& p=entry.geometry;
- return out<<std::quoted(entry.name)<<' '<<p.top<<' '<<p.upper<<' '<<p.bottom<<' '<<p.lower<<' '<<p.height<<' '<<p.curve;
+ out<<std::quoted(entry.name)<<' '<<p.top<<' '<<p.upper<<' '<<p.bottom<<' '<<p.lower<<' '<<p.height<<' '<<p.curve;
+ if(p.strength!=1.)out<<' '<<p.strength;
+ return out;
 }
 inline std::istream& operator>>(std::istream& in,GeometryPreset& entry) {
  auto& p=entry.geometry;
- return in>>std::quoted(entry.name)>>p.top>>p.upper>>p.bottom>>p.lower>>p.height>>p.curve;
+ p.strength=1.;
+ if(!(in>>std::quoted(entry.name)>>p.top>>p.upper>>p.bottom>>p.lower>>p.height>>p.curve))return in;
+ // Older geometry records end after curve. Their behavior remains 100%.
+ if(!in.eof()&&!(in>>std::ws).eof())in>>p.strength;
+ return in;
 }
 inline std::ostream& operator<<(std::ostream& out,const PositionPreset& entry) {
  const auto& p=entry.placement;

@@ -7,6 +7,14 @@ int main() {
  auto original=dtw::previewSvg(p,true,40,paths,700,540,true,true,false,1,"mm",{});
  auto warped=dtw::previewSvg(p,true,40,paths,700,540,false,true,false,1,"mm",{});
  assert(original!=warped);
+ auto artwork=[](const std::string& svg){auto start=svg.find("<path d='",svg.find("stroke-linejoin='round'>"));assert(start!=std::string::npos);return svg.substr(start,svg.find("/>",start)-start);};
+ p.strength=0;
+ auto zero=dtw::previewSvg(p,true,40,paths,700,540,false,true,false,1,"mm",{});
+ assert(artwork(zero)==artwork(original));
+ p.strength=.5;
+ auto half=dtw::previewSvg(p,true,40,paths,700,540,false,true,false,1,"mm",{});
+ assert(artwork(half)!=artwork(original)&&artwork(half)!=artwork(warped));
+ p.strength=1;
  assert(warped.find("<rect width='700' height='540' fill='#ffffff'/>")!=std::string::npos);
  assert(warped.find("87 mm")!=std::string::npos&&warped.find("73 mm")!=std::string::npos);
  assert(warped.find("Tramo cónico")!=std::string::npos);

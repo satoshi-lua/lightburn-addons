@@ -4,7 +4,7 @@
 #include <stdexcept>
 
 namespace dtw {
-struct Parameters { double top,upper,bottom,lower,height,curve,offset; };
+struct Parameters { double top,upper,bottom,lower,height,curve,offset; double strength=1.; };
 
 inline Parameters readAndClaim(const std::filesystem::path& file) {
  Parameters p{};
