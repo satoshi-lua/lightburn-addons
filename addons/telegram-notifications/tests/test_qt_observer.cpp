@@ -13,20 +13,29 @@ int wmain(int argc,wchar_t** argv) {
  alignas(16) unsigned char app[1024]{},target[128]{},event[64]{};int appArgc=1;char program[]="observer-standalone-test";char* appArgv[]={program,nullptr};
  symbol<void*(*)(void*,int&,char**,int)>(core,"??0QCoreApplication@@QEAA@AEAHPEAPEADH@Z")(app,appArgc,appArgv,0x060b02);
  symbol<void*(*)(void*,void*)>(core,"??0QObject@@QEAA@PEAV0@@Z")(target,nullptr);
- unsigned count=0;
+ unsigned count=0,appCount=0;
  auto create=symbol<void*(*)(void*,int)>(core,"??0QEvent@@QEAA@W4Type@0@@Z");
  auto destroy=symbol<void(*)(void*)>(core,"??1QEvent@@UEAA@XZ");
  auto send=symbol<bool(*)(void*,void*)>(core,"?sendEvent@QCoreApplication@@SA_NPEAVQObject@@PEAVQEvent@@@Z");
  create(event,1025);const bool baseline=send(target,event);destroy(event);
  {
   telegram::QtEventObserver observer(core,target,[&](unsigned type){if(type==1025)++count;});
-  create(event,1001);send(target,event);destroy(event);assert(count==0);
+  telegram::QtEventObserverFor<struct StandaloneAppObserver> applicationObserver(core,app,
+   [&](void* watched,unsigned type,void* delivered){
+    if(watched==target&&type==1001){assert(delivered==event);++appCount;}
+    return watched==target&&type==1002;
+   },true);
+  create(event,1001);send(target,event);destroy(event);assert(count==0&&appCount==1);
+  create(event,1002);assert(send(target,event));destroy(event);
   create(event,1025);assert(send(target,event)==baseline);destroy(event);assert(count==1);
   create(event,1025);assert(send(target,event)==baseline);destroy(event);assert(count==2);
   observer.detach();create(event,1025);send(target,event);destroy(event);assert(count==2);
+  create(event,1001);send(target,event);destroy(event);assert(appCount==2);
+  applicationObserver.detach();
+  create(event,1001);send(target,event);destroy(event);assert(appCount==2);
  }
  symbol<void(*)(void*)>(core,"??1QObject@@UEAA@XZ")(target);
  symbol<void(*)(void*)>(core,"??1QCoreApplication@@UEAA@XZ")(app);
  FreeLibrary(core);RemoveDllDirectory(directory);
- std::cout<<"PASS: standalone Qt QObject ABI, passive filter, completion delivery and detach (no LightBurn process)\n";
+ std::cout<<"PASS: standalone Qt QObject ABI, object/application observers, passive delivery and detach (no LightBurn process)\n";
 }

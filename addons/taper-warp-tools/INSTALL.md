@@ -1,7 +1,7 @@
 # Install Taper Warp Tools
 
 1. Check that you have one of the exact **Windows x64** builds listed below.
-2. For a local source checkout, run root `build.cmd` from an x64 Visual Studio tools prompt and use `addons/taper-warp-tools/build/`. If using a portable archive, extract it to a fresh writable folder, such as a folder in Documents. Keep `TaperWarpTools.exe` and `native_bridge_v0500.dll` together.
+2. For a local source checkout, run root `build.cmd` from an x64 Visual Studio tools prompt and use `addons/taper-warp-tools/build/`. If using a portable archive, extract it to a fresh writable folder, such as a folder in Documents. Keep `TaperWarpTools.exe` and `native_bridge_v0701.dll` together.
 3. Save your work, close LightBurn, and run `TaperWarpTools.exe`. If the launcher cannot find LightBurn in the default location, it opens a file picker. If you have multiple installations, pass the path to the one you want to use.
 4. In LightBurn, select vector artwork and open **Addons → Taper Warp v2** or **Addons → Dual Taper Warp**. The **Addons** menu appears after **Help**.
 

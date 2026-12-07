@@ -3,6 +3,7 @@ setlocal
 set "LIGHTBURN_ADDON_ID=%~1"
 if "%LIGHTBURN_ADDON_ID%"=="" set "LIGHTBURN_ADDON_ID=taper-warp-tools"
 if not "%~2"=="" goto :usage
+if /i "%LIGHTBURN_ADDON_ID%"=="name-logo" goto :name_logo
 if /i "%LIGHTBURN_ADDON_ID%"=="swap-positions" goto :swap_only
 if /i "%LIGHTBURN_ADDON_ID%"=="telegram-notifications" goto :telegram
 if /i not "%LIGHTBURN_ADDON_ID%"=="taper-warp-tools" goto :usage
@@ -14,8 +15,12 @@ if errorlevel 1 exit /b 1
 if /i "%LIGHTBURN_ADDON_ID%"=="telegram-notifications" exit /b 0
 :swap_only
 call "%~dp0addons\swap-positions\build.cmd"
+if errorlevel 1 exit /b 1
+if /i "%LIGHTBURN_ADDON_ID%"=="swap-positions" exit /b 0
+:name_logo
+call "%~dp0addons\name-logo\build.cmd"
 exit /b %errorlevel%
 
 :usage
-echo Usage: build.cmd [taper-warp-tools^|telegram-notifications^|swap-positions]
+echo Usage: build.cmd [taper-warp-tools^|telegram-notifications^|swap-positions^|name-logo]
 exit /b 1

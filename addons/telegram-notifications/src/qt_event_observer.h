@@ -10,24 +10,27 @@ namespace telegram {
 // A private QObject instance, never a patched host object. Reuse the host's
 // own virtual functions except eventFilter, preserving its MSVC RTTI entry.
 // The receiver and this wrapper must outlive the installation.
-class QtEventObserver {
- HMODULE core;void* receiver;std::function<void(unsigned)> callback;
+template<class Tag> class QtEventObserverFor {
+ HMODULE core;void* receiver;std::function<bool(void*,unsigned,void*)> callback;bool applicationWide=false;
  alignas(16) std::array<unsigned char,128> object{};
  std::array<void*,12> table{};void** original=nullptr;bool constructed=false,installed=false;
- static inline QtEventObserver* active=nullptr;
+ static inline QtEventObserverFor* active=nullptr;
  template<class T>T resolve(const char* name) {
   auto p=GetProcAddress(core,name);if(!p)throw std::runtime_error("Qt completion observer export is unavailable.");return reinterpret_cast<T>(p);
  }
  static bool filter(void* self,void* watched,void* event) noexcept {
   auto p=active;
-  if(p&&self==p->object.data()&&watched==p->receiver&&event) {
+  if(p&&self==p->object.data()&&(p->applicationWide||watched==p->receiver)&&event) {
    unsigned short type=0;std::memcpy(&type,static_cast<unsigned char*>(event)+8,sizeof(type));
-   try{p->callback(type);}catch(...){}
+   try{return p->callback(watched,type,event);}catch(...){}
   }
-  return false; // Observe only: never swallow a LightBurn event.
+  return false;
  }
 public:
- QtEventObserver(HMODULE qtCore,void* target,std::function<void(unsigned)> handler):core(qtCore),receiver(target),callback(std::move(handler)) {
+ QtEventObserverFor(HMODULE qtCore,void* target,std::function<void(unsigned)> handler):
+  QtEventObserverFor(qtCore,target,[handler=std::move(handler)](void*,unsigned type,void*){handler(type);return false;},false) {}
+ QtEventObserverFor(HMODULE qtCore,void* target,std::function<bool(void*,unsigned,void*)> handler,bool global):
+  core(qtCore),receiver(target),callback(std::move(handler)),applicationWide(global) {
   if(!core||!receiver||active)throw std::runtime_error("Completion observer is unavailable or already installed.");
   auto create=resolve<void*(*)(void*,void*)>("??0QObject@@QEAA@PEAV0@@Z");
   auto destroy=resolve<void(*)(void*)>("??1QObject@@UEAA@XZ");
@@ -40,8 +43,8 @@ public:
   *reinterpret_cast<void***>(object.data())=table.data()+1;active=this;
   install(receiver,object.data());installed=true;
  }
- ~QtEventObserver(){detach();}
- QtEventObserver(const QtEventObserver&)=delete;QtEventObserver& operator=(const QtEventObserver&)=delete;
+ ~QtEventObserverFor(){detach();}
+ QtEventObserverFor(const QtEventObserverFor&)=delete;QtEventObserverFor& operator=(const QtEventObserverFor&)=delete;
  void detach() noexcept {
   if(installed){auto p=GetProcAddress(core,"?removeEventFilter@QObject@@QEAAXPEAV1@@Z");if(p)reinterpret_cast<void(*)(void*,void*)>(p)(receiver,object.data());installed=false;}
   if(active==this)active=nullptr;
@@ -51,4 +54,5 @@ public:
  // its destroyed signal: do not invoke methods on that receiver again.
  void receiverDestroyed() noexcept {installed=false;receiver=nullptr;detach();}
 };
+using QtEventObserver=QtEventObserverFor<struct CompletionObserverTag>;
 }
