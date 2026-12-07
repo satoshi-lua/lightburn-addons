@@ -34,6 +34,11 @@ lightburn-addons/
       src/                   Swap planning and native move/Undo integration
       tests/                 Standalone center/translation checks
       build.cmd              Standalone swap checks
+    name-logo/
+      README.md              Fixed-right-edge name/logo workflow and manual checks
+      src/                   Layout, CSV/TXT parser, native text/Undo and modeless panel
+      tests/                 Standalone layout, transform, CSV and UTF-8 checks
+      build.cmd              Standalone name/logo checks
   docs/
     COMPATIBILITY.md          Shared compatibility entry point
     PORTING_WITH_REA.md       Static compatibility investigation workflow
@@ -62,3 +67,5 @@ The notification worker and observer live for the host process. The bridge modul
 Swap Positions is mounted in the same bridge and uses its exact-build profile, Qt helpers, selection access, and Undo interfaces. Its planning and native integration are owned by `addons/swap-positions/`. It moves existing objects without flattening them or changing the warp-tool profiles.
 
 Standalone checks do not start LightBurn. Interactive validation belongs to the user and is recorded separately from compilation and static checks.
+
+Name + Logo is mounted in the same bridge, after the selection and Qt helpers. Its layout, CSV parser and batch sequence are independent of Qt and LightBurn. A hash-gated native adapter clones editable text for previews, then uses one text-edit node and one logo-move node in a single Undo group. Flat JCZ batch mode observes the native Live Framing window and prepares records between jobs. The operator uses LightBurn's Start or foot switch. `build.cmd name-logo` runs the standalone checks. The `NameLogo/` section shares the existing INI.

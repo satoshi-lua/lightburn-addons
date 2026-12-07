@@ -208,6 +208,7 @@ static void prepareSession(Session& s) {
 #include "native_dialog.h"
 #include "../../telegram-notifications/src/native_telegram.h"
 #include "../../swap-positions/src/native_swap.h"
+#include "../../name-logo/src/native_name_logo.h"
 static void openDialog(bool single) {
  if(opening)return;opening=true;
  try {
@@ -271,19 +272,20 @@ static void installMenu() {
  singleAction=addMenuAction(addons,"Taper Warp v2...",[]{openDialog(true);});
  dualAction=addMenuAction(addons,"Dual Taper Warp...",[]{openDialog(false);});
  addMenuAction(addons,"Swap Positions...",[]{swap_ui::open();});
+ addMenuAction(addons,"Name + Logo...",[]{name_logo_ui::open();});
  qt<void*(*)(void*)>(L"Qt6Widgets.dll","?addSeparator@QMenu@@QEAAPEAVQAction@@XZ")(addons);
  addMenuAction(addons,"Telegram Notifications...",[]{telegram_ui::open();});
  telegram_ui::initialize();
  qt<void*(*)(void*)>(L"Qt6Widgets.dll","?addSeparator@QMenu@@QEAAPEAVQAction@@XZ")(addons);
  addMenuAction(addons,"About LightBurn Addons...",[]{
   const auto text=std::string("LightBurn Addons\nTaper Warp Tools ")+lightburn::packageVersion+
-   "\n\nTaper Warp v2, Dual Taper Warp, Swap Positions and Telegram Notifications\nUnofficial tools and extensions for LightBurn.\n\nContact: motar2kfan@gmail.com";
+   "\n\nTaper Warp v2, Dual Taper Warp, Swap Positions, Name + Logo and Telegram Notifications\nUnofficial tools and extensions for LightBurn.\n\nContact: motar2kfan@gmail.com";
   MessageBoxA(mainHwnd,text.c_str(),"About LightBurn Addons",MB_OK|MB_ICONINFORMATION);
  });
  target=addons;
  connectCallback(target,"?aboutToShow@QMenu@@QEAAXXZ","?staticMetaObject@QMenu@@2UQMetaObject@@B",L"Qt6Widgets.dll",mainWidget,[]{updateMenuState();});
  updateMenuState();
- log("Installed Addons menu: Taper Warp v2, Dual Taper Warp, Swap Positions and Telegram Notifications");
+ log("Installed Addons menu: Taper Warp v2, Dual Taper Warp, Swap Positions, Name + Logo and Telegram Notifications");
  std::ofstream(home/L"ready.txt")<<GetCurrentProcessId()<<" "<<lightburn::packageVersion;
 }
 static LRESULT CALLBACK getMessage(int code,WPARAM w,LPARAM l) {
