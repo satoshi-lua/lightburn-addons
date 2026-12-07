@@ -6,9 +6,9 @@
 
 namespace lightburn {
 
-inline constexpr wchar_t bridgeName[] = L"native_bridge_v0402.dll";
-inline constexpr char packageVersion[] = "0.4.2";
-inline constexpr wchar_t startupErrorSuffix[] = L"-0402.error";
+inline constexpr wchar_t bridgeName[] = L"native_bridge_v0500.dll";
+inline constexpr char packageVersion[] = "0.5.0";
+inline constexpr wchar_t startupErrorSuffix[] = L"-0500.error";
 
 struct Profile {
     const char* version;
@@ -24,6 +24,7 @@ struct Profile {
     std::uintptr_t createRect, deleteOneShape, containsShape, computeRectBounds, getBounds, clearSelection, addSelection;
     std::uintptr_t sendEventWithData;
     std::uintptr_t updateToolSelection;
+    std::uintptr_t makeUndoMoveShape;
 };
 
 inline constexpr Profile profiles[] = {
@@ -37,6 +38,7 @@ inline constexpr Profile profiles[] = {
         0x97000, 0x978e0, 0x2650c0, 0x2ebed0, 0x2f77a0, 0x23230, 0x204c0,
         0x294d0,
         0x4e9990,
+        0x9aad0,
     },
     {
         "2.2.01", "1c7c1d2d0843535bcd3188b569ca2b1ace5c1281eb0324de9aa881ebb65b4b3b",
@@ -48,6 +50,7 @@ inline constexpr Profile profiles[] = {
         0x1c1920, 0x1c23b0, 0x5357b0, 0x5e6ed0, 0x5f3470, 0x11c100, 0x118e60,
         0x122940,
         0x87d2b0,
+        0x1c5000,
     },
 };
 

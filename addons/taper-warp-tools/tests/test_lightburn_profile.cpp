@@ -10,6 +10,7 @@ int wmain(int argc, wchar_t** argv) {
     constexpr auto* update = findProfile("1c7c1d2d0843535bcd3188b569ca2b1ace5c1281eb0324de9aa881ebb65b4b3b");
     static_assert(baseline && std::string_view(baseline->version) == "2.1.04");
     static_assert(update && std::string_view(update->version) == "2.2.01");
+    static_assert(baseline->makeUndoMoveShape==0x9aad0&&update->makeUndoMoveShape==0x1c5000);
     static_assert(!findProfile("1c7c1d2d0843535bcd3188b569ca2b1ace5c1281eb0324de9aa881ebb65b4b3a"));
     static_assert(!findProfile("68a80dab"));
 
