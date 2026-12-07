@@ -28,4 +28,4 @@ The explicit document-change event remains 1001, consistent with the existing br
 
 Standalone tests check unequal dimensions, negative/fractional coordinates, degenerate path extents, opposite translations, round-trip exchanges, rigid internal offsets, coincident centers, invalid bounds, and the movement-flag predicate. Exact-profile tests assert the constructor RVAs for both builds.
 
-The real editor dialog, guide interchange, group preservation, Undo/Redo behavior, and non-default-page workflow require the user's [manual checks](../addons/swap-positions/README.md#verification). Static code inspection establishes the interface and control flow; it does not report an observed editor run.
+The user confirmed Swap Positions in the LightBurn editor. The confirmation covers the tool workflow as tested by the user. The [manual checklist](../addons/swap-positions/README.md#verification) records additional scenarios for checking future builds, including guides, groups, Undo/Redo, and non-default pages.

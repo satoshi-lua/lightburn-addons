@@ -11,7 +11,7 @@ The user has reported successful warp and placement workflows during development
 
 ## Check a local executable
 
-Swap Positions 0.5.0 uses verified native move constructors on both hashes above. See the [interface review](swap-positions-compatibility.md). Standalone geometry checks and compilation are separate from the user's pending manual editor checks for this new addon.
+Swap Positions uses verified native move constructors on both hashes above. The user confirmed that the tool works in the LightBurn editor. See the [interface review](swap-positions-compatibility.md) for the scope of static checks, standalone tests, and manual validation.
 
 Name + Logo uses a text adapter for the exact **2.2.01** hash. The user validated flat JCZ batch engraving with addon 0.7.1. Batch progression and observer behavior have standalone checks. See [native findings](name-logo-compatibility.md) and [manual checks](../addons/name-logo/README.md#manual-validation).
 
