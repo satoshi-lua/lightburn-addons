@@ -12,8 +12,9 @@ This is an unofficial project, maintained independently of LightBurn Software. T
 | --- | --- | --- |
 | [Taper Warp Tools](addons/taper-warp-tools/README.md) | Taper Warp v2 and Dual Taper Warp, with vessel profiles, engraving positions, and a movable geometry reference | Implemented; see [compatibility and verification](docs/COMPATIBILITY.md) |
 | [Telegram Notifications](addons/telegram-notifications/README.md) | Sends a Telegram notice when LightBurn reports completion | Implemented; user-validated with LightBurn 2.2.01 in the rotary/split workflow |
+| [Swap Positions](addons/swap-positions/README.md) | Exchanges the centers of two vector objects or groups with one Undo | 0.5.0 implementation; manual editor validation pending |
 
-Both addons currently use the same launcher and native bridge. Telegram setup is separate from the warp tools. See the [roadmap](ROADMAP.md) for planned work.
+All addons currently use the same launcher and native bridge. Telegram setup is separate from the vector tools. See the [roadmap](ROADMAP.md) for planned work.
 
 ## Get started
 

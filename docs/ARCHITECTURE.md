@@ -29,6 +29,11 @@ lightburn-addons/
       tests/                 Synthetic API and optional standalone Qt checks
       build.cmd              Standalone notification checks
       build/                 Ignored test executables
+    swap-positions/
+      README.md              Center exchange workflow and manual checks
+      src/                   Swap planning and native move/Undo integration
+      tests/                 Standalone center/translation checks
+      build.cmd              Standalone swap checks
   docs/
     COMPATIBILITY.md          Shared compatibility entry point
     PORTING_WITH_REA.md       Static compatibility investigation workflow
@@ -52,6 +57,8 @@ The notification worker and observer live for the host process. The bridge modul
 
 ## Build entry points
 
-`build.cmd` and `build.cmd taper-warp-tools` build the integrated launcher/bridge and run both addons' standalone tests. `build.cmd telegram-notifications` runs just Telegram's standalone checks and builds the optional Qt observer test. Outputs live under the corresponding addon. Unknown addon IDs fail without building anything. `package.cmd` still packages the integrated launcher through Taper Warp Tools and must be invoked explicitly.
+`build.cmd` and `build.cmd taper-warp-tools` build the integrated launcher/bridge and run all addons' standalone tests. `build.cmd telegram-notifications` runs just Telegram's standalone checks and builds the optional Qt observer test. `build.cmd swap-positions` runs just the standalone swap checks. Outputs live under the corresponding addon. Unknown addon IDs fail without building anything. `package.cmd` still packages the integrated launcher through Taper Warp Tools and must be invoked explicitly.
+
+Swap Positions is mounted in the same bridge and uses its exact-build profile, Qt helpers, selection access, and Undo interfaces. Its planning and native integration are owned by `addons/swap-positions/`. It moves existing objects without flattening them or changing the warp-tool profiles.
 
 Standalone checks do not start LightBurn. Interactive validation belongs to the user and is recorded separately from compilation and static checks.

@@ -11,6 +11,8 @@ The user has reported successful warp and placement workflows during development
 
 ## Check a local executable
 
+Swap Positions 0.5.0 uses verified native move constructors on both hashes above. See the [interface review](swap-positions-compatibility.md). Standalone geometry checks and compilation are separate from the user's pending manual editor checks for this new addon.
+
 ```powershell
 Get-FileHash -LiteralPath 'C:\Program Files\LightBurn\LightBurn.exe' -Algorithm SHA256
 ```
