@@ -2,7 +2,7 @@
 
 Part of [LightBurn Addons](../../README.md). Exchanges the positions of two selected vector objects or vector groups, using each object's bounding-box center.
 
-Included in the integrated 0.5.0 launcher and native bridge. Static native-interface checks cover both supported executable hashes, LightBurn 2.1.04 and 2.2.01 Windows x64. Compilation and standalone tests do not replace manual editor validation.
+Introduced in the integrated 0.5.0 launcher and native bridge. Static native-interface checks cover both supported executable hashes, LightBurn 2.1.04 and 2.2.01 Windows x64. The user confirmed the tool works in the LightBurn editor.
 
 ## Use
 
@@ -20,7 +20,7 @@ The tool reports selection-count errors, unsupported artwork, locked/non-movable
 
 ## Verification
 
-User-performed manual checks for the new tool:
+Manual checklist for regression checks on future builds:
 
 - Swap vectors with different widths and heights; verify both new centers.
 - Swap a rotated group and an upright vector; confirm dimensions, angles, grouping, curves, and layers are preserved.
