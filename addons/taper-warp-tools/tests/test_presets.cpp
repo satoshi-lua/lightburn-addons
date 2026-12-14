@@ -13,6 +13,14 @@ int main() {
  assert(saved.top==80 && saved.upper==60 && saved.bottom==70 && saved.lower==20);
  assert(saved.height==108 && saved.curve==.49 && saved.offset==0);
  assert(saved.strength==1.);
+ auto partialDual=geometry;
+ partialDual.strength=.35;
+ const auto dualProfiles=decodePresets<GeometryPreset>(
+  encodePresets<GeometryPreset>({{"Partial dual",partialDual}})+"\"Legacy dual\" 80 60 70 20 108 .49\n",
+  [](const auto& entry){return validGeometry(entry.geometry);});
+ assert(dualProfiles.size()==2);
+ assert(dualProfiles[0].geometry.strength==.35&&dualProfiles[0].geometry.curve==.49);
+ assert(dualProfiles[1].geometry.strength==1.&&dualProfiles[1].geometry.curve==.49);
  Parameters partial{87,0,73,0,143,0,20,.45};
  auto amounts=decodePresets<GeometryPreset>(encodePresets<GeometryPreset>({{"Partial",partial}})+
   "\"Legacy\" 87 0 73 0 143 0   \n\"Zero\" 87 0 73 0 143 0 0\n\"Invalid\" 87 0 73 0 143 0 1.1\n\"Corrupt\" 87 0 73 0 143 0 text\n",
@@ -21,6 +29,29 @@ int main() {
  const double fullX=warpedX(20,0,100,partial,true);
  partial.strength=0;assert(warpedX(20,0,100,partial,true)==20);
  partial.strength=1;assert(std::abs(fullX-(20+.45*(warpedX(20,0,100,partial,true)-20)))<1e-12);
+
+ const double wrapHeight=143.08046;
+ Parameters wrap{87,0,73,0,143,0,0};
+ assert(artworkFit(wrap,wrapHeight)==ArtworkFit::TooTall);
+ wrap.height=147;
+ wrap.offset=3.92;
+ assert(artworkFit(wrap,wrapHeight)==ArtworkFit::OffsetOutside);
+ wrap.offset=3.91;
+ assert(artworkFit(wrap,wrapHeight)==ArtworkFit::Fits);
+ Parameters missingTransition=geometry;
+ missingTransition.height=80;
+ assert(artworkFit(missingTransition,74)==ArtworkFit::InvalidGeometry);
+ const Placement centerProfile{{127,100},Rotation::Clockwise};
+ const Placement areaProfile{{127,100},Rotation::Clockwise,true};
+ assert(canApply(true,std::nullopt,ArtworkFit::Fits));
+ assert(!canApply(true,centerProfile,ArtworkFit::TooTall));
+ assert(!canApply(false,std::nullopt,ArtworkFit::Fits));
+ assert(canApply(false,centerProfile,ArtworkFit::TooTall));
+ assert(!canApply(false,areaProfile,ArtworkFit::OffsetOutside));
+ assert(canApply(false,areaProfile,ArtworkFit::Fits));
+ const Point unwarpedA=placePoint({-30,0},{0,50},centerProfile,false);
+ const Point unwarpedB=placePoint({30,100},{0,50},centerProfile,false);
+ assert(unwarpedA.x-unwarpedB.x==100 && unwarpedB.y-unwarpedA.y==60);
 
  const std::vector<PositionPreset> positions{
   {"Rotary setup",{{135.123456789,-100},Rotation::Clockwise}},

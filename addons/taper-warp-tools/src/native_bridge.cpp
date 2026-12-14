@@ -17,7 +17,11 @@
 #include "preview_svg.h"
 #include "presets.h"
 #include <optional>
+#include <memory>
+#include <unordered_set>
+#include <utility>
 #include "verified_image.h"
+#include "../../swap-positions/src/swap_positions.h"
 
 using byte=unsigned char;
 namespace fs=std::filesystem;
@@ -86,52 +90,104 @@ static bool supported(void* shape,int depth=0) {
  }
  return true;
 }
+#include "native_warp_groups.h"
 struct Session {
  List originals,paths;
- bool committed=false,flip=false,single=false;
+ bool applied=false,flip=false,single=false;
  double minx=0,miny=0,maxx=0,maxy=0;
+ std::vector<WarpShape> shapes;
  std::vector<dtw::PreviewPath> previewPaths;
  ~Session() {
-  if(!committed) for(int64_t i=0;i<paths.size;i++) deleteShape(paths.data[i]);
+  for(int64_t i=0;i<paths.size;i++) deleteShape(paths.data[i]);
   releaseList(paths);releaseList(originals);
  }
 };
 static Session* session=nullptr;
 
 static void validate(const Params& p,const Session& s) {
- if(!dtw::validGeometry(p)||!std::isfinite(p.offset)||p.offset<0||p.offset+s.maxy-s.miny>p.height+1e-5)
+ if(dtw::artworkFit(p,s.maxy-s.miny)!=dtw::ArtworkFit::Fits)
   throw std::runtime_error("Dimensions are out of range.");
 }
 static void* undoGroup=nullptr;
 static void addNode(void* node) {fn<void(*)(void*,void*,void*)>(profile->addUndoNode)(static_cast<byte*>(undoGroup)+0x30,nullptr,node);}
-static void commit(Session& s,const Params& p,std::optional<dtw::Placement> position) {
- validate(p,s);
+static void beginPlacementUndo(const char* title) {
+ undoGroup=fn<void*(*)(void*)>(profile->makeUndoGroup)(allocate(0x50));
+ String name;stringInit(name,title);
+ qt<void*(*)(void*,const void*)>(L"Qt6Core.dll","??4QString@@QEAAAEAV0@AEBV0@@Z")(static_cast<byte*>(undoGroup)+0x18,&name);
+ stringFree(name);
+}
+static void submitPlacementUndo(Session& s) {
+ fn<void(*)(void*,void*)>(profile->submitUndo)(reinterpret_cast<void*>(base+profile->undoManager),undoGroup);
+ undoGroup=nullptr;s.applied=true;
+}
+static bool hasSelectedDescendant(void* shape,const std::unordered_set<void*>& selected) {
+ if(type(shape)!=10)return false;
+ for(auto child=at<void*>(shape,0xe8);child;child=at<void*>(child,8))
+  if(selected.count(child)||hasSelectedDescendant(child,selected))return true;
+ return false;
+}
+static void validateMovableSelection(const Session& s) {
+ const std::unordered_set<void*> selected(s.originals.data,s.originals.data+s.originals.size);
+ if(selected.size()!=static_cast<size_t>(s.originals.size))
+  throw std::runtime_error("Select distinct objects before placing the design.");
+ for(auto shape:selected) {
+  if(!supported(shape)||!swap_positions::nativeMoveAllowed(type(shape),at<byte>(shape,0x31)))
+   throw std::runtime_error("One of the selected objects is locked or cannot be moved.");
+  if(hasSelectedDescendant(shape,selected))
+   throw std::runtime_error("Select a group or its individual objects before placing the design.");
+ }
+}
+static void translateSelection(Session& s,dtw::Point anchor,dtw::Point destination) {
+ if(!profile->makeUndoMoveShape)throw std::runtime_error("Native placement is unavailable for this LightBurn build.");
+ const std::array<float,2> move{float(destination.x-anchor.x),float(destination.y-anchor.y)};
+ if(move[0]==0&&move[1]==0)return;
+ beginPlacementUndo("Place at saved position");
+ for(int64_t i=0;i<s.originals.size;i++) {
+  auto delta=move;
+  addNode(fn<void*(*)(void*,void*,const float*)>(profile->makeUndoMoveShape)
+   (allocate(0x40),s.originals.data[i],delta.data()));
+ }
+ submitPlacementUndo(s);
+ fn<bool(*)(int)>(profile->sendEvent)(1001);
+}
+static void commit(Session& s,const Params& p,std::optional<dtw::Placement> position,bool compensate) {
+ if(!compensate&&!position)throw std::runtime_error("Select a saved position to place the design.");
+ if(compensate||(position&&position->geometryReference))validate(p,s);
  auto gui=*reinterpret_cast<byte**>(base+profile->editorContext);
+ if(!gui)throw std::runtime_error("The editor is unavailable.");
  auto& current=*reinterpret_cast<List*>(gui+0xe8);
  if(current.size!=s.originals.size) throw std::runtime_error("The selection changed. Reopen the tool.");
  for(int64_t i=0;i<current.size;i++) if(current.data[i]!=s.originals.data[i]) throw std::runtime_error("The selection changed.");
- double cx=(s.minx+s.maxx)/2;
- double minX=std::numeric_limits<double>::infinity(),maxX=-minX;
- for(int64_t i=0;i<s.paths.size;i++) {
-  const auto& vertices=at<List>(s.paths.data[i],0xf8);
-  if(vertices.size<0||vertices.size>2000000)throw std::runtime_error("Invalid vertex list.");
-  const auto* data=reinterpret_cast<const byte*>(vertices.data);
-  for(int64_t j=0;j<vertices.size;j++) {
-   const auto* xy=reinterpret_cast<const float*>(data+28*j);
-   const double y=s.flip?s.maxy-xy[1]:xy[1]-s.miny;
-   const double x=dtw::warpedX(xy[0],cx,y,p,s.single);
-   if(!std::isfinite(x)||std::abs(x)>1e7)throw std::runtime_error("Geometry is out of range.");
-   minX=std::min(minX,x);maxX=std::max(maxX,x);
+ if(!compensate)validateMovableSelection(s);
+ const double cx=(s.minx+s.maxx)/2;
+ double minX=s.minx,maxX=s.maxx;
+ if(compensate) {
+  minX=std::numeric_limits<double>::infinity();maxX=-minX;
+  for(int64_t i=0;i<s.paths.size;i++) {
+   const auto& vertices=at<List>(s.paths.data[i],0xf8);
+   if(vertices.size<0||vertices.size>2000000)throw std::runtime_error("Invalid vertex list.");
+   const auto* data=reinterpret_cast<const byte*>(vertices.data);
+   for(int64_t j=0;j<vertices.size;j++) {
+    const auto* xy=reinterpret_cast<const float*>(data+28*j);
+    const double y=s.flip?s.maxy-xy[1]:xy[1]-s.miny;
+    const double x=dtw::warpedX(xy[0],cx,y,p,s.single);
+    if(!std::isfinite(x)||std::abs(x)>1e7)throw std::runtime_error("Geometry is out of range.");
+    minX=std::min(minX,x);maxX=std::max(maxX,x);
+   }
   }
  }
- const dtw::Point warpedCenter=position&&position->geometryReference
+ const dtw::Point anchor=position&&position->geometryReference
   ?dtw::referenceAnchor(cx,s.flip?s.maxy:s.miny,p,s.flip)
   :dtw::Point{(minX+maxX)/2,(s.miny+s.maxy)/2};
  if(position) {
   // Opposite corners still bound both axes after a quarter turn.
-  if(!dtw::validPosition(dtw::placePoint({minX,s.miny},warpedCenter,*position,s.flip))||
-     !dtw::validPosition(dtw::placePoint({maxX,s.maxy},warpedCenter,*position,s.flip)))
+  if(!dtw::validPosition(dtw::placePoint({minX,s.miny},anchor,*position,s.flip))||
+     !dtw::validPosition(dtw::placePoint({maxX,s.maxy},anchor,*position,s.flip)))
    throw std::runtime_error("The placed design is out of range.");
+  if(!compensate&&position->rotation==dtw::Rotation::None) {
+   translateSelection(s,anchor,position->center);
+   return;
+  }
  }
  for(int64_t i=0;i<s.paths.size;i++) {
   auto path=s.paths.data[i];
@@ -139,24 +195,24 @@ static void commit(Session& s,const Params& p,std::optional<dtw::Placement> posi
   byte* verts=reinterpret_cast<byte*>(vertices.data);
   for(int64_t j=0;j<vertices.size;j++) {
    float* xy=reinterpret_cast<float*>(verts+28*j);
-   double y=s.flip?s.maxy-xy[1]:xy[1]-s.miny;
-   dtw::Point result{dtw::warpedX(xy[0],cx,y,p,s.single),xy[1]};
-   if(position)result=dtw::placePoint(result,warpedCenter,*position,s.flip);
+   const double y=s.flip?s.maxy-xy[1]:xy[1]-s.miny;
+   dtw::Point result{compensate?dtw::warpedX(xy[0],cx,y,p,s.single):xy[0],xy[1]};
+   if(position)result=dtw::placePoint(result,anchor,*position,s.flip);
    xy[0]=static_cast<float>(result.x);
    xy[1]=static_cast<float>(result.y);
   }
   fn<void(*)(void*)>(profile->computeBounds)(path);
  }
- undoGroup=fn<void*(*)(void*)>(profile->makeUndoGroup)(allocate(0x50));
- String name;stringInit(name,s.single?"Taper Warp v2":"Dual Taper Warp");
- qt<void*(*)(void*,const void*)>(L"Qt6Core.dll","??4QString@@QEAAAEAV0@AEBV0@@Z")(static_cast<byte*>(undoGroup)+0x18,&name);
- stringFree(name);
- addNode(fn<void*(*)(void*,const List*,void*,bool)>(profile->makeUndoAddShapes)(allocate(0x40),&s.paths,nullptr,false));
- addNode(fn<void*(*)(void*,const List*)>(profile->makeUndoSelection)(allocate(0x48),&s.paths));
+ WarpResults results;
+ for(const auto& shape:s.shapes)results.add(buildWarpShape(shape,s.paths));
+ beginPlacementUndo(compensate?(s.single?"Taper Warp v2":"Dual Taper Warp"):"Place at saved position");
+ auto added=fn<void*(*)(void*,const List*,void*,bool)>(profile->makeUndoAddShapes)(allocate(0x40),&results.selection,nullptr,false);
+ results.transferToUndo();
+ addNode(added);
+ addNode(fn<void*(*)(void*,const List*)>(profile->makeUndoSelection)(allocate(0x48),&results.selection));
  addNode(fn<void*(*)(void*,const List*,bool,bool)>(profile->makeUndoDeleteShapes)(allocate(0x68),&s.originals,false,false));
- fn<void(*)(void*,void*)>(profile->submitUndo)(reinterpret_cast<void*>(base+profile->undoManager),undoGroup);
- undoGroup=nullptr;s.committed=true;
- fn<bool(*)(int)>(profile->sendEvent)(1001); // Same document-change notification as Taper Warp.
+ submitPlacementUndo(s);
+ fn<bool(*)(int)>(profile->sendEvent)(1001);
 }
 static void finishSession() {
  delete session;session=nullptr;opening=false;
@@ -218,11 +274,12 @@ static void openDialog(bool single) {
   if(selection.size<=0||selection.size>10000) throw std::runtime_error("Select the vector artwork you want to warp.");
   for(int64_t i=0;i<selection.size;i++) if(!supported(selection.data[i])) throw std::runtime_error("Select vectors only. Remove images and 3D models from the selection.");
   session=new Session;session->single=single;session->originals=retain(selection);
-  for(int64_t i=0;i<selection.size;i++) fn<void(*)(void*,List*,float)>(profile->flatten)(selection.data[i],&session->paths,.01f);
+  session->shapes.reserve(static_cast<size_t>(selection.size));
+  for(int64_t i=0;i<selection.size;i++)session->shapes.push_back(flattenForWarp(selection.data[i],session->paths));
   if(!session->paths.size) throw std::runtime_error("Could not convert the vector artwork.");
   prepareSession(*session);
   {NativeDialog dialog(*session);dialog.exec();}
-  log(session->committed?"Applied native taper dialog":"Cancelled native taper dialog");
+  log(session->applied?"Applied native taper dialog":"Cancelled native taper dialog");
   finishSession();
  } catch(const std::exception& e) {
   if(session)finishSession();else opening=false;

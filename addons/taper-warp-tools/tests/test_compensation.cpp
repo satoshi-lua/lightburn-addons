@@ -19,6 +19,15 @@ int main() {
  assert(dtw::compensation(0,d,false)==1);
  assert(std::abs(dtw::compensation(74,d,false)-80./75)<1e-12);
  assert(std::abs(dtw::compensation(108,d,false)-80./70)<1e-12);
- d.strength=0;assert(std::abs(dtw::compensation(108,d,false)-80./70)<1e-12);
+ for(double y:{0.,60.,68.,74.,88.,108.}) {
+  d.strength=1;
+  const double full=dtw::compensation(y,d,false);
+  d.strength=0;
+  assert(dtw::compensation(y,d,false)==1.);
+  d.strength=.5;
+  assert(std::abs(dtw::compensation(y,d,false)-(1.+full)/2)<1e-12);
+ }
+ d.top=70;d.bottom=80;
+ assert(std::abs(dtw::compensation(108,d,false)-.9375)<1e-12);
  std::cout<<"PASS: native single/dual compensation, reference offset\n";
 }

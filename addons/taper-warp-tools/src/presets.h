@@ -27,6 +27,22 @@ inline bool validGeometry(const Parameters& p) {
      && std::isfinite(p.strength) && p.strength>=0 && p.strength<=1;
 }
 
+enum class ArtworkFit { Fits, InvalidGeometry, TooTall, OffsetOutside };
+inline constexpr double fitTolerance = 1e-5;
+
+inline ArtworkFit artworkFit(const Parameters& p, double designHeight) {
+ if (!validGeometry(p)) return ArtworkFit::InvalidGeometry;
+ if (designHeight > p.height + fitTolerance) return ArtworkFit::TooTall;
+ if (!std::isfinite(p.offset) || p.offset < 0 || p.offset + designHeight > p.height + fitTolerance)
+  return ArtworkFit::OffsetOutside;
+ return ArtworkFit::Fits;
+}
+
+inline bool canApply(bool compensate, const std::optional<Placement>& position, ArtworkFit fit) {
+ if (compensate) return fit == ArtworkFit::Fits;
+ return position && (!position->geometryReference || fit == ArtworkFit::Fits);
+}
+
 struct GeometryPreset { std::string name; Parameters geometry; };
 struct PositionPreset { std::string name; Placement placement; };
 
