@@ -5,9 +5,7 @@ Current addons target Windows x64. Support is tied to an exact LightBurn executa
 | LightBurn | Executable SHA-256 | Taper Warp Tools evidence |
 | --- | --- | --- |
 | 2.1.04 | `68a80dabab4b05c3773a231d3aaaa0adf64df61b4bee2aeced6fa369b0ef149b` | Existing adapter preserved; standalone profile checks |
-| 2.2.01 | `1c7c1d2d0843535bcd3188b569ca2b1ace5c1281eb0324de9aa881ebb65b4b3b` | [Static adapter review](lightburn-2.2.01.md) and standalone tests |
-
-The user has reported successful warp and placement workflows during development. These reports do not establish coverage of every project, controller, or subsequent UI change. The user has also confirmed Telegram notification behavior in the rotary/split workflow.
+| 2.2.01 | `1c7c1d2d0843535bcd3188b569ca2b1ace5c1281eb0324de9aa881ebb65b4b3b` | Both warp tools user-validated with addon 0.7.10. See the [adapter review and test results](lightburn-2.2.01.md#verification-status). |
 
 ## Check a local executable
 

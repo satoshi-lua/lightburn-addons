@@ -30,6 +30,12 @@ RVAs relative to the loaded executable, derived by matching the 2.1.04 and 2.2.0
 | Display unit multiplier | `0x194935c` | `0x1f7470c` |
 | Display unit suffix | `0x1949368` | `0x1f74718` |
 | Undo manager | `0x19493c8` | `0x1f74778` |
+| CutSetting::IsFilled | `0x4cdea0` | `0x85dae0` |
+| CutSetting::IsCut | `0x4cde10` | `0x85daa0` |
+| GroupShape constructor | `0x2d9b70` | `0x5d3f30` |
+| GroupShape::AddShape(Shape*, bool) | `0x2dd1b0` | `0x5d73a0` |
+| GroupShape::ComputeBounds | `0x2eb570` | `0x5e6510` |
+| QList<Shape*>::append(Shape*) | `0x83990` | `0x690170` |
 
 ## Static checks
 
@@ -41,5 +47,9 @@ RVAs relative to the loaded executable, derived by matching the 2.1.04 and 2.2.0
 
 ## Verification status
 
-- **Standalone:** Windows x64 build, compensation tests, SVG preview tests, both exact executable hashes, unknown-hash rejection and mapped guard rejection passed.
-- **Manual:** 2.2.01 remains a candidate until the user verifies menu placement, preview, Cancel, Apply, Undo and Redo for both tools in the editor, including a non-default project page. See the [manual test steps](../addons/taper-warp-tools/INSTALL.md#test-both-tools).
+For the 3D layer display, the PDB symbols and instructions in both exact builds confirm that `Shape::GetLayer` follows the `CutSetting*` at shape +`0x18` to the owner layer at setting +`0x58`. Flattening and compound splitting carry the setting across to the path. `IsFilled` recognizes fill and offset-fill sublayers, and `IsCut` recognizes line sublayers. The adapter reads these modes for the viewer. [Manual layer-mode check](../addons/taper-warp-tools/INSTALL.md#3d-preview).
+
+For group preservation, `UndoGroupShapes` allocates 0xf8 bytes for a group on both builds. The group constructor starts with the identity transform. `Shape::Flatten` recurses with the same transform argument and `FlattenToPath` reads the full parent transform from each leaf. `GroupShape::AddShape` appends to the tail of the group and sets the new parent. The adapter rebuilds the groups before passing the replacement selection to the existing add/select/delete undo pipeline.
+
+- **Standalone:** The Windows x64 build and tests passed, including compensation, SVG preview, group preservation, both exact executable hashes, unknown-hash rejection, and mapped guard rejection. A standalone viewer test checked first-frame readiness and renderer failure reporting for the 3D preview.
+- **Manual:** The maintainer confirmed that Taper Warp v2 and Dual Taper Warp work in LightBurn 2.2.01 with addon 0.7.10 after testing the integrated 3D viewer update. See the [manual checklist](../addons/taper-warp-tools/INSTALL.md#test-both-tools) for project-page, Undo, Redo, and other scenario-specific checks.

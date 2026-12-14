@@ -7,16 +7,25 @@ An unofficial extension that pre-compensates vector designs for engraving on tap
 > This project aims to extend LightBurn's capabilities and make it easier to use, with respect for LightBurn and the work of its developers.
 
 - **Taper Warp v2** uses a virtual reference rectangle so you can position the design within the engraving area.
-- Its **Deformation** slider blends the horizontal compensation from **0%** (original shape) to **100%** (full compensation). The preview and Apply use the same amount. Geometry profiles save this value; existing profiles default to 100%.
 - **Dual Taper Warp** models straight sections at the top and bottom and an adjustable curved transition between them.
 
-Both tools preserve the design height, save their settings separately, and let you compare the compensated preview with the original. **Apply** creates an undo step in LightBurn. Text is converted to paths, and groups may be converted to individual paths. Select vector artwork to use either tool.
+Both tools have a **Deformation** slider from **0%** (original shape) to **100%** (full compensation). The 2D preview, 3D viewer, and Apply use the same amount. Geometry profiles save it, and profiles created before the slider default to 100%. In Dual Taper Warp, **Curve strength** controls the shape of the transition separately.
+
+Both tools preserve the design height, save their settings separately, and let you compare the compensated preview with the original. **Apply** preserves selected groups and nested groups in one LightBurn undo step. Text is converted to paths. Select vector artwork to use either tool.
+
+To place a design at a saved position without warping it, clear **Apply compensation**, choose a position profile, and enable **Place at saved position**. Translation preserves the original objects. A placement with rotation uses subdivided paths while keeping the original proportions.
+
+Both warp dialogs open with a **3D** preview of the selected vectors on the vessel. Geometry, design position, and compensation update in place while the camera stays at its current angle and zoom. Switch to **2D** to check the flat design and dimensions. Line layers show strokes, and Fill and Offset Fill layers show solid areas with holes preserved within each layer. Drag to orbit, scroll to zoom, or toggle **Show compensation** to compare the results before clicking **Apply**.
+
+The dialog keeps its layout while the 3D preview loads. The loading message clears when the vessel's first frame is drawn. If the artwork exceeds the engraving height, the preview reports the size issue. The included viewer builds the vessel from the panel measurements.
 
 Each tool can save its own geometry profiles. Both tools share engraving-position profiles, which capture the center of the current selection and the chosen placement rotation. Enable **Place at saved position** to rotate the warped result by the chosen angle and center it at that position. One **Undo** reverses the warp, rotation, and placement.
 
 **Place Geometry Reference…** adds a movable T1 rectangle to the canvas for calibrating an engraving position. Profiles saved from the rectangle keep the artwork's **Distance from top** relative to the engraving area.
 
 ## Screenshots
+
+These screenshots show the 2D preview and placement workflow.
 
 **Dual Taper Warp** previews compensation across three vessel zones. The dialog shows the selected geometry and engraving position profiles.
 
@@ -45,7 +54,7 @@ The Windows x64 launcher verifies the full executable SHA-256 and checks the map
 | LightBurn | Executable SHA-256 | Verification |
 | --- | --- | --- |
 | 2.1.04 | `68a80dabab4b05c3773a231d3aaaa0adf64df61b4bee2aeced6fa369b0ef149b` | Existing adapter carried forward |
-| 2.2.01 | `1c7c1d2d0843535bcd3188b569ca2b1ace5c1281eb0324de9aa881ebb65b4b3b` | Static checks and standalone tests passed. |
+| 2.2.01 | `1c7c1d2d0843535bcd3188b569ca2b1ace5c1281eb0324de9aa881ebb65b4b3b` | Both tools user-validated with addon 0.7.10. Static checks and standalone tests passed. |
 
 See the [installation guide](INSTALL.md) for local builds, optional portable installs, profile preservation, and manual test steps. See the collection-wide [compatibility guide](../../docs/COMPATIBILITY.md) for verification boundaries.
 

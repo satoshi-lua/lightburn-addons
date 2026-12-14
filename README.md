@@ -10,7 +10,7 @@ This is an unofficial project, maintained independently of LightBurn Software. T
 
 | Addon | What it does | Status |
 | --- | --- | --- |
-| [Taper Warp Tools](addons/taper-warp-tools/README.md) | Taper Warp v2 and Dual Taper Warp, with vessel profiles, engraving positions, and a movable geometry reference | Implemented; see [compatibility and verification](docs/COMPATIBILITY.md) |
+| [Taper Warp Tools](addons/taper-warp-tools/README.md) | Taper Warp v2 and Dual Taper Warp with integrated 3D previews, adjustable deformation, and saved geometry and engraving positions | Both tools user-validated on LightBurn 2.2.01 with addon 0.7.10 |
 | [Telegram Notifications](addons/telegram-notifications/README.md) | Sends a Telegram notice when LightBurn reports completion | Implemented; user-validated with LightBurn 2.2.01 in the rotary/split workflow |
 | [Swap Positions](addons/swap-positions/README.md) | Exchanges the centers of two vector objects or groups with one Undo | User-validated in LightBurn |
 | [Name + Logo](addons/name-logo/README.md) | Editable names with a fixed right edge, CSV/TXT batches, JCZ Live Framing and offline simulation | Flat JCZ batch engraving user-validated on LightBurn 2.2.01 with addon 0.7.1 |
@@ -20,9 +20,9 @@ All addons currently use the same launcher and native bridge. Telegram setup is 
 ## Get started
 
 - **Use the tools:** follow the [installation guide](INSTALL.md).
-- **See the interface:** view the [Taper Warp Tools screenshots](addons/taper-warp-tools/README.md#screenshots).
+- **See the 2D preview and placement workflow:** view the [Taper Warp Tools screenshots](addons/taper-warp-tools/README.md#screenshots).
 - **Check your LightBurn build:** read [compatibility](docs/COMPATIBILITY.md).
-- **Build locally:** install the Visual Studio 2022 x64 C++ tools and Windows SDK, open an **x64 Native Tools Command Prompt for VS**, and run `build.cmd` from the repository root. The launcher and DLL are written to `addons/taper-warp-tools/build/`.
+- **Build locally:** install the Visual Studio 2022 x64 C++ tools and Windows SDK, open an **x64 Native Tools Command Prompt for VS**, and run `build.cmd` from the repository root. The launcher, DLL, and `viewer/` assets go to `addons/taper-warp-tools/build/`.
 
 End users do not need REA or a Qt SDK. REA is used for compatibility investigations by maintainers and AI agents. Building the existing source requires neither LightBurn files nor a Qt SDK.
 

@@ -1,7 +1,7 @@
 # Install Taper Warp Tools
 
 1. Check that you have one of the exact **Windows x64** builds listed below.
-2. For a local source checkout, run root `build.cmd` from an x64 Visual Studio tools prompt and use `addons/taper-warp-tools/build/`. If using a portable archive, extract it to a fresh writable folder, such as a folder in Documents. Keep `TaperWarpTools.exe` and `native_bridge_v0701.dll` together.
+2. For a local source checkout, run root `build.cmd` from an x64 Visual Studio tools prompt and use `addons/taper-warp-tools/build/`. If using a portable archive, extract it to a fresh writable folder, such as a folder in Documents. Keep `TaperWarpTools.exe`, `native_bridge_v0710.dll`, and the `viewer/` folder together.
 3. Save your work, close LightBurn, and run `TaperWarpTools.exe`. If the launcher cannot find LightBurn in the default location, it opens a file picker. If you have multiple installations, pass the path to the one you want to use.
 4. In LightBurn, select vector artwork and open **Addons → Taper Warp v2** or **Addons → Dual Taper Warp**. The **Addons** menu appears after **Help**.
 
@@ -26,13 +26,27 @@ REA is not required to build or use these tools. It is used by maintainers to in
 
 ## Test both tools
 
+### 3D preview
+
+1. Open either warp dialog and confirm that **3D** is selected. The loading message should clear in place when the vessel appears. Set the geometry and **Distance from top** while the preview shows the vector on the vessel.
+2. Drag to orbit or scroll to zoom. Change the distance and deformation, and verify that the preview updates at the current angle and zoom. Switch to **2D** to check dimensions, then return to **3D** and check the same camera position.
+3. Enter geometry that is too short for the selection. Check that the preview explains the problem, then restore valid geometry and confirm that the preview returns.
+4. Clear **Apply compensation**. Check that **Show compensation** clears and that toggling it inside **3D** only changes the preview. Click **Cancel** and verify the design in LightBurn is intact.
+5. Preview a design with a Line layer and a Fill or Offset Fill layer. Check that the filled layer is solid and that contours nested on that layer retain their holes.
+
+The preview uses LightBurn's bundled Qt WebEngine and requires WebGL support. Its local snapshot is removed when the dialog closes. If a snapshot is left behind, previews older than 24 hours are cleaned up when you open another preview. The viewer uses geometry built from the panel measurements by default. To use the optional reference model bundle from the HTML prototype, place `taper-warp-models.js` beside the two viewer files in `viewer/`. That local bundle stays out of the portable package.
+
 ### Saved profiles
 
 Set the vessel measurements and use **Save as…** under **Geometry profile**. **Update** saves the current measurements to the selected profile. Set **Distance from top** for each design.
 
+With **Apply compensation** enabled, compare **Deformation** at **0%**, **50%**, and **100%** in the panel and the 3D viewer. In Dual Taper Warp, change **Curve strength** separately and verify that the vessel profile still shows its transition at 0% deformation. Save and reload the geometry profile to check that the deformation amount is restored.
+
 To save a placement, first move the selected artwork to the desired engraving spot in the editor. Open either tool, choose **Placement rotation**, and use **Save as…** under **Engraving position**. **Update** saves the current artwork center and selected rotation to the selected profile. When **Place at saved position** is enabled, **Apply** warps the design in its original orientation, then rotates and centers it at the saved point. The preview shows the warp in the vessel's upright reference. Profiles are stored in the local `taper-tools.ini`. Position profiles from 0.3.3 load with a rotation of 0°.
 
 For a manual check, save a position in one tool, then select upright artwork in a different spot and use the saved position from the other tool. With **90° clockwise**, verify that the top of the design ends up on the right and its center matches the saved location. Repeat with **90° counterclockwise** and check that the top ends up on the left. **Undo** should restore the original geometry, orientation, and location in one step. **Redo** should restore the warped artwork at the saved position and angle.
+
+Repeat the placement check with **Apply compensation** cleared. At **0°**, verify that groups and editable text move as their original objects. With **90° clockwise**, verify that the placed outlines retain their proportions and that one **Undo** restores the original selection and position.
 
 ### Place a geometry reference
 
@@ -46,7 +60,7 @@ For a manual check, save a position in one tool, then select upright artwork in 
 
 1. Create a disposable project with asymmetric vector artwork on two layers. Include a group and note the artwork's dimensions, position and layers.
 2. Select the artwork. Verify that both entries appear in **Addons** after **Help**. Open **Taper Warp v2**, set different top and bottom diameters, and use a reference height larger than the artwork. Move the design vertically within the reference area. Check the units, upright orientation and original comparison. Click **Cancel** and verify the project is intact.
-3. Reopen **Taper Warp v2** and click **Apply**. Verify the warped outlines, unchanged height, selection and layers. Use **Undo** once to restore the original artwork, then **Redo** once to restore the warped result. Verify the geometry, layers and selection after each step.
+3. Reopen **Taper Warp v2** and click **Apply**. Verify the warped outlines, unchanged height, selection, layers, and groups. Include a nested group and a separate object in the same selection. Use **Undo** once to restore the original artwork, then **Redo** once to restore the warped result.
 4. Undo the warp to start from the original artwork. Repeat **Cancel**, **Apply**, **Undo** and **Redo** with **Dual Taper Warp**. Use nonzero straight sections and change the curve setting so you can identify the transition in the preview and the result.
 5. On a build with project pages, repeat **Apply**, **Undo** and **Redo** with each tool on a non-default page. Check that the edit stays on that page.
 
