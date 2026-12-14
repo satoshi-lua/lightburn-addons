@@ -1,4 +1,4 @@
-#include "../src/preview_svg.h"
+#include "../src/vessel_viewer.h"
 #include <cassert>
 #include <iostream>
 int main() {
@@ -23,5 +23,26 @@ int main() {
  dtw::Parameters dual{80,60,70,20,108,.49,4};
  auto zoned=dtw::previewSvg(dual,false,40,paths,700,540,false,true,false,1,"mm",{});
  assert(zoned.find("Transición")!=std::string::npos&&zoned.find("28 mm")!=std::string::npos);
+ auto dualOriginal=dtw::previewSvg(dual,false,40,paths,700,540,true,true,false,1,"mm",{});
+ dual.strength=.5;
+ auto dualHalf=dtw::previewSvg(dual,false,40,paths,700,540,false,true,false,1,"mm",{});
+ assert(artwork(dualHalf)!=artwork(zoned)&&artwork(dualHalf)!=artwork(dualOriginal));
+ dual.strength=0.;
+ auto dualZero=dtw::previewSvg(dual,false,40,paths,700,540,false,true,false,1,"mm",{});
+ assert(artwork(dualZero)==artwork(dualOriginal));
+ const auto settings=dtw::vesselPreviewParameters(dual,true);
+ assert(settings.find("compensate:true,top:80,bottom:70,height:108,upper:60,lower:20")!=std::string::npos);
+ assert(settings.find(",offset:4,strength:0}")!=std::string::npos);
+ const std::vector<dtw::VesselPathStyle> styles{{2,true,false}};
+ for(bool single:{true,false}) {
+  std::ostringstream page;
+  dtw::writeVesselPreviewPage(page,"<!-- VESSEL_VIEWER_SCRIPTS -->","","",single?p:dual,single,false,false,paths,styles);
+  assert(page.str().find("{compensate:false,")!=std::string::npos);
+  assert(page.str().find("pointStride:3,paths:[{layer:2,fill:true,stroke:false,points:[0,-20,0,1,20,0,")!=std::string::npos);
+  std::ostringstream compensated;
+  dtw::writeVesselPreview(compensated,single?p:dual,single,true,true,paths,{{3,false,true}});
+  assert(compensated.str().find("{compensate:true,")!=std::string::npos);
+  assert(compensated.str().find("{layer:3,fill:false,stroke:true,points:")!=std::string::npos);
+ }
  std::cout<<"PASS: preview profiles, original comparison, dimensions and units\n";
 }

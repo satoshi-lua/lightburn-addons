@@ -64,6 +64,7 @@ static void setChecked(void* check,bool value) {
 
 #include "native_settings.h"
 #include "geometry_reference.h"
+#include "native_vessel_viewer.h"
 
 struct PresetPicker {
  void *combo=nullptr,*replace=nullptr;
@@ -86,6 +87,7 @@ static NativeDialog* activeDialog=nullptr;
 struct NativeDialog {
  Session& source;
  NativeSettings settings;
+ NativeVesselPreview vesselPreview;
  bool english=false,original=false,updating=false,failed=false;
  double unitScale=1,lastOffset=-1;
  int lastSlider=-1;
@@ -93,6 +95,7 @@ struct NativeDialog {
  std::array<void*,6> spins{};
  void *positionSlider=nullptr,*curve=nullptr,*curveText=nullptr,*transition=nullptr,*preview=nullptr,*error=nullptr,*apply=nullptr,*zones=nullptr;
  void *strength=nullptr,*strengthText=nullptr;
+ void *compensationCheck=nullptr,*pathNote=nullptr,*holdOriginal=nullptr,*previewTabs=nullptr;
  void *place=nullptr,*positionText=nullptr;
  PresetPicker geometryPicker,positionPicker,rotationPicker;
  static constexpr std::array rotations{dtw::Rotation::None,dtw::Rotation::Clockwise,dtw::Rotation::Counterclockwise,dtw::Rotation::HalfTurn};
@@ -102,7 +105,7 @@ struct NativeDialog {
  std::string unit="mm",lastRenderKey;
  UINT_PTR timer=0;
  static constexpr int placeReferenceResult=2;
- NativeDialog(Session& s):source(s),settings(s.single) {
+ NativeDialog(Session& s):source(s),settings(s.single),vesselPreview(s) {
   if(taperMenu) {
    String title;qt<void*(*)(void*,void*)>(L"Qt6Widgets.dll","?title@QMenu@@QEBA?AVQString@@XZ")(taperMenu,&title);
    auto name=utf8(title);stringFree(title);name.erase(std::remove(name.begin(),name.end(),'&'),name.end());english=name.find("Laser Tools")!=std::string::npos;
@@ -114,7 +117,7 @@ struct NativeDialog {
   else if(std::abs(unitScale-1)>.0001)unit="in";
   try {build();}catch(...) {if(dialog){deleteQtObject(dialog);dialog=nullptr;}throw;}
  }
- ~NativeDialog(){if(timer)KillTimer(nullptr,timer);activeDialog=nullptr;if(dialog)deleteQtObject(dialog);}
+ ~NativeDialog(){if(timer)KillTimer(nullptr,timer);activeDialog=nullptr;vesselPreview.shutdown();if(dialog)deleteQtObject(dialog);}
  std::string tr(const char* es,const char* en)const{return english?en:es;}
  template<class Preset>
  void buildPicker(PresetPicker& picker,void* parent,void* layout,const std::string& title,
@@ -194,7 +197,7 @@ struct NativeDialog {
   const double values[]={p.top,p.upper,p.bottom,p.lower,p.height};
   for(int i=0;i<5;++i)if(spins[i])spinSet(spins[i],values[i]*unitScale);
   if(curve)sliderSet(curve,int(std::lround(p.curve*100)));
-  if(strength)sliderSet(strength,int(std::lround(p.strength*100)));
+  sliderSet(strength,int(std::lround(p.strength*100)));
   update();
  }
  dtw::Rotation selectedRotation() const {
@@ -389,12 +392,6 @@ struct NativeDialog {
   for(int i=0;i<5;i++)if(!source.single||i==0||i==2||i==4) {
    spins[i]=spin(group,settings.get(keys[i],defaults[i]),i==1||i==3);row(form,names[i],spins[i]);
   }
-  if(source.single) {
-   strength=slider(group,100,int(std::clamp(settings.get("deformationPercent",100),0.,100.)));
-   strengthText=label(group,"");auto amountRow=boxLayout(false);addWidget(amountRow,strength,1);addWidget(amountRow,strengthText);
-   NativeString name(tr("Deformación","Deformation"));
-   qt<void(*)(void*,const void*,void*)>(L"Qt6Widgets.dll","?addRow@QFormLayout@@QEAAXAEBVQString@@PEAVQLayout@@@Z")(form,&name,amountRow);
-  }
   if(!source.single) {
    curve=slider(group,100,int(std::clamp(settings.get("curvePercent",49),0.,100.)));
    curveText=label(group,"");auto cr=boxLayout(false);addWidget(cr,curve,1);addWidget(cr,curveText);
@@ -402,6 +399,15 @@ struct NativeDialog {
    qt<void(*)(void*,const void*,void*)>(L"Qt6Widgets.dll","?addRow@QFormLayout@@QEAAXAEBVQString@@PEAVQLayout@@@Z")(form,&name,cr);
    transition=label(group,"");row(form,tr("Transición","Transition"),transition);
   }
+  strength=slider(group,100,int(std::clamp(settings.get("deformationPercent",100),0.,100.)));
+  strengthText=label(group,"");auto amountRow=boxLayout(false);addWidget(amountRow,strength,1);addWidget(amountRow,strengthText);
+  NativeString amountName(tr("Deformación","Deformation"));
+  qt<void(*)(void*,const void*,void*)>(L"Qt6Widgets.dll","?addRow@QFormLayout@@QEAAXAEBVQString@@PEAVQLayout@@@Z")(form,&amountName,amountRow);
+  NativeString compensationText(tr("Aplicar compensación","Apply compensation"));
+  compensationCheck=allocate(0x100);
+  qt<void*(*)(void*,const void*,void*)>(L"Qt6Widgets.dll","??0QCheckBox@@QEAA@AEBVQString@@PEAVQWidget@@@Z")(compensationCheck,&compensationText,group);
+  setChecked(compensationCheck,true);
+  addWidget(geometryLayout,compensationCheck);
   addWidget(left,group);
   auto position=groupBox(dialog,tr("Posición del diseño","Design position")),pl=boxLayout(true,position);
   addWidget(pl,label(position,tr("Desde el borde superior","Distance from top")));
@@ -414,34 +420,93 @@ struct NativeDialog {
   addWidget(pl,label(position,tr("La altura del diseño se conserva.","Design height is preserved.")));addWidget(left,position);
   std::ostringstream dims;dims<<std::fixed<<std::setprecision(2)<<(source.maxx-source.minx)*unitScale<<" × "<<(source.maxy-source.miny)*unitScale<<" "<<unit;
   addWidget(left,label(dialog,tr("Selección: ","Selection: ")+dims.str()));
-  auto note=label(dialog,tr("Los vectores se convierten en trazados subdivididos.","Vectors are converted to subdivided paths."));
-  qt<void(*)(void*,bool)>(L"Qt6Widgets.dll","?setWordWrap@QLabel@@QEAAX_N@Z")(note,true);addWidget(left,note);
+  pathNote=label(dialog,"");
+  qt<void(*)(void*,bool)>(L"Qt6Widgets.dll","?setWordWrap@QLabel@@QEAAX_N@Z")(pathNote,true);addWidget(left,pathNote);
   error=label(dialog,"");qt<void(*)(void*,bool)>(L"Qt6Widgets.dll","?setWordWrap@QLabel@@QEAAX_N@Z")(error,true);addWidget(left,error);
   qt<void(*)(void*,int)>(L"Qt6Widgets.dll","?addStretch@QBoxLayout@@QEAAXH@Z")(left,1);
-  addWidget(right,label(dialog,tr("Vista previa","Preview")));
-  preview=label(dialog,"");qt<void(*)(void*,int,int)>(L"Qt6Widgets.dll","?setMinimumSize@QWidget@@QEAAXHH@Z")(preview,610,480);
+  previewTabs=qt<void*(*)(void*,void*)>(L"Qt6Widgets.dll","??0QTabWidget@@QEAA@PEAVQWidget@@@Z")(allocate(0x100),dialog);
+  const auto widget=qt<void*(*)(void*,void*,int)>(L"Qt6Widgets.dll","??0QWidget@@QEAA@PEAV0@V?$QFlags@W4WindowType@Qt@@@@@Z");
+  const auto addTab=qt<int(*)(void*,void*,const void*)>(L"Qt6Widgets.dll","?addTab@QTabWidget@@QEAAHPEAVQWidget@@AEBVQString@@@Z");
+  auto tab3d=widget(allocate(0x100),previewTabs,0);
+  auto tab2d=widget(allocate(0x100),previewTabs,0);
+  NativeString text3d("3D"),text2d("2D");
+  vesselPreview.mount(tab3d,english);
+  addTab(previewTabs,tab3d,&text3d);
+  addTab(previewTabs,tab2d,&text2d);
+  addWidget(right,previewTabs,1);
+  auto layout2d=boxLayout(true,tab2d);
+  preview=label(tab2d,"");
+  qt<void(*)(void*,bool)>(L"Qt6Widgets.dll","?setWordWrap@QLabel@@QEAAX_N@Z")(preview,true);
+  qt<void(*)(void*,int,int)>(L"Qt6Widgets.dll","?setMinimumSize@QWidget@@QEAAXHH@Z")(preview,610,480);
   qt<void(*)(void*,int,int)>(L"Qt6Widgets.dll","?setSizePolicy@QWidget@@QEAAXW4Policy@QSizePolicy@@0@Z")(preview,13,13);
-  qt<void(*)(void*,int)>(L"Qt6Widgets.dll","?setAlignment@QLabel@@QEAAXV?$QFlags@W4AlignmentFlag@Qt@@@@@Z")(preview,0x84);addWidget(right,preview,1);
+  qt<void(*)(void*,int)>(L"Qt6Widgets.dll","?setAlignment@QLabel@@QEAAXV?$QFlags@W4AlignmentFlag@Qt@@@@@Z")(preview,0x84);addWidget(layout2d,preview,1);
   auto options=boxLayout(false);
-  auto hold=button(dialog,tr("Mantener para ver original","Hold to view original"));addWidget(options,hold);
-  connectCallback(hold,"?pressed@QAbstractButton@@QEAAXXZ","?staticMetaObject@QAbstractButton@@2UQMetaObject@@B",L"Qt6Widgets.dll",dialog,[this]{original=true;update();});
-  connectCallback(hold,"?released@QAbstractButton@@QEAAXXZ","?staticMetaObject@QAbstractButton@@2UQMetaObject@@B",L"Qt6Widgets.dll",dialog,[this]{original=false;update();});
+  holdOriginal=button(tab2d,tr("Mantener para ver original","Hold to view original"));addWidget(options,holdOriginal);
+  connectCallback(holdOriginal,"?pressed@QAbstractButton@@QEAAXXZ","?staticMetaObject@QAbstractButton@@2UQMetaObject@@B",L"Qt6Widgets.dll",dialog,[this]{original=true;update();});
+  connectCallback(holdOriginal,"?released@QAbstractButton@@QEAAXXZ","?staticMetaObject@QAbstractButton@@2UQMetaObject@@B",L"Qt6Widgets.dll",dialog,[this]{original=false;update();});
   NativeString ztext(source.single?tr("Mostrar referencia","Show reference"):tr("Mostrar zonas","Show zones"));
-  zones=allocate(0x100);qt<void*(*)(void*,const void*,void*)>(L"Qt6Widgets.dll","??0QCheckBox@@QEAA@AEBVQString@@PEAVQWidget@@@Z")(zones,&ztext,dialog);
+  zones=allocate(0x100);qt<void*(*)(void*,const void*,void*)>(L"Qt6Widgets.dll","??0QCheckBox@@QEAA@AEBVQString@@PEAVQWidget@@@Z")(zones,&ztext,tab2d);
   qt<void(*)(void*,bool)>(L"Qt6Widgets.dll","?setChecked@QAbstractButton@@QEAAX_N@Z")(zones,settings.get("showZones",1)!=0);
-  addWidget(options,zones);addLayout(right,options);
+  addWidget(options,zones);addLayout(layout2d,options);
   buildEngravingPosition(root);
   auto buttons=allocate(0x100);qt<void*(*)(void*,int,void*)>(L"Qt6Widgets.dll","??0QDialogButtonBox@@QEAA@V?$QFlags@W4StandardButton@QDialogButtonBox@@@@PEAVQWidget@@@Z")(buttons,0x400|0x400000,dialog);
   apply=qt<void*(*)(void*,int)>(L"Qt6Widgets.dll","?button@QDialogButtonBox@@QEBAPEAVQPushButton@@W4StandardButton@1@@Z")(buttons,0x400);
   NativeString atext(tr("Aplicar","Apply"));qt<void(*)(void*,const void*)>(L"Qt6Widgets.dll","?setText@QAbstractButton@@QEAAXAEBVQString@@@Z")(apply,&atext);
   connectCallback(buttons,"?accepted@QDialogButtonBox@@QEAAXXZ","?staticMetaObject@QDialogButtonBox@@2UQMetaObject@@B",L"Qt6Widgets.dll",dialog,[this]{applyChanges();});
   connectCallback(buttons,"?rejected@QDialogButtonBox@@QEAAXXZ","?staticMetaObject@QDialogButtonBox@@2UQMetaObject@@B",L"Qt6Widgets.dll",dialog,[this]{qt<void(*)(void*)>(L"Qt6Widgets.dll","?reject@QDialog@@UEAAXXZ")(dialog);});
+  connectCallback(compensationCheck,"?toggled@QAbstractButton@@QEAAX_N@Z","?staticMetaObject@QAbstractButton@@2UQMetaObject@@B",L"Qt6Widgets.dll",dialog,[this]{original=false;update();});
+  connectCallback(place,"?toggled@QAbstractButton@@QEAAX_N@Z","?staticMetaObject@QAbstractButton@@2UQMetaObject@@B",L"Qt6Widgets.dll",dialog,[this]{update();});
+  connectCallback(previewTabs,"?currentChanged@QTabWidget@@QEAAXH@Z","?staticMetaObject@QTabWidget@@2UQMetaObject@@B",L"Qt6Widgets.dll",dialog,[this]{original=false;update();});
   addWidget(root,buttons);settings.geometry(dialog,false);
  }
  Params parameters()const {
   return {spinValue(spins[0])/unitScale,spinValue(spins[1])/unitScale,
           spinValue(spins[2])/unitScale,spinValue(spins[3])/unitScale,
-          spinValue(spins[4])/unitScale,curve?sliderValue(curve)/100.:0.,spinValue(spins[5])/unitScale,strength?sliderValue(strength)/100.:1.};
+          spinValue(spins[4])/unitScale,curve?sliderValue(curve)/100.:0.,spinValue(spins[5])/unitScale,sliderValue(strength)/100.};
+ }
+ std::string displayedLength(double value)const {
+  std::ostringstream text;
+  text.imbue(std::locale::classic());
+  text<<std::fixed<<std::setprecision(std::abs(unitScale-1)<.0001?2:4)<<value<<" "<<unit;
+  return text.str();
+ }
+ std::string fitLimit(double value,bool minimum)const {
+  const double factor=std::abs(unitScale-1)<.0001?100.:10000.;
+  const double scaled=value*unitScale*factor;
+  const double rounded=minimum?std::ceil(scaled):std::floor(scaled);
+  return displayedLength(rounded/factor);
+ }
+ std::string fitMessage(dtw::ArtworkFit fit,const Params& p,double designHeight)const {
+  switch(fit) {
+   case dtw::ArtworkFit::TooTall: {
+    const auto heightField=source.single?tr("«Altura de referencia»","Reference height"):
+                                         tr("«Altura total»","Total height");
+    return tr("El diseño supera la altura útil de ","The design exceeds the available height of ")
+           +displayedLength(p.height*unitScale)+tr(".\nPara que quepa, ajusta ",".\nSet ")
+           +heightField+tr(" a un mínimo de "," to at least ")
+           +fitLimit(designHeight-dtw::fitTolerance,true)
+           +tr(" o reduce la altura del diseño."," or reduce the height of the design.");
+   }
+   case dtw::ArtworkFit::OffsetOutside:
+    return tr("El desplazamiento deja parte del diseño fuera del área.\nDistancia máxima desde el borde superior: ",
+              "The offset puts part of the design outside the area.\nMaximum distance from the top: ")
+           +fitLimit(std::max(0.,p.height-designHeight+dtw::fitTolerance),false)+".";
+   case dtw::ArtworkFit::InvalidGeometry:
+    if(!source.single&&p.height<=p.upper+p.lower)
+     return tr("La altura total debe superar la suma de las dos zonas rectas.",
+               "Total height must exceed the combined straight sections.");
+    return tr("Revisa los diámetros y las alturas del recipiente.",
+              "Check the vessel diameters and heights.");
+   case dtw::ArtworkFit::Fits:
+    return {};
+  }
+  return {};
+ }
+ void showPreviewUnavailable(const std::string& reason) {
+  lastRenderKey.clear();
+  const auto message=tr("⚠ Vista previa no disponible\n\n","⚠ Preview unavailable\n\n")+reason;
+  setText(preview,message);
+  vesselPreview.showUnavailable(message);
  }
  dtw::PreviewTheme theme()const {
   auto palette=qt<const void*(*)(void*)>(L"Qt6Widgets.dll","?palette@QWidget@@QEBAAEBVQPalette@@XZ")(preview);
@@ -453,23 +518,45 @@ struct NativeDialog {
  void update() {
   if(updating||failed)return;updating=true;
   try {
-   double maxOffset=std::max(0.,spinValue(spins[4])-(source.maxy-source.miny)*unitScale);
+   const double designHeight=source.maxy-source.miny;
+   double maxOffset=std::max(0.,spinValue(spins[4])-designHeight*unitScale);
    spinRange(spins[5],0,maxOffset);
    int sv=sliderValue(positionSlider);double ov=spinValue(spins[5]);
    if(sv!=lastSlider&&ov==lastOffset) {spinSet(spins[5],maxOffset*sv/10000.);ov=spinValue(spins[5]);}
    else {sv=maxOffset?int(std::lround(ov/maxOffset*10000)):0;sliderSet(positionSlider,sv);}
    lastOffset=ov;lastSlider=sv;auto p=parameters();
    if(curveText)setText(curveText,std::to_string(sliderValue(curve))+" %");
-   if(strengthText)setText(strengthText,std::to_string(sliderValue(strength))+" %");
+   setText(strengthText,std::to_string(sliderValue(strength))+" %");
    if(transition) {std::ostringstream value;value<<std::fixed<<std::setprecision(2)<<(p.height-p.upper-p.lower)*unitScale<<" "<<unit;setText(transition,value.str());}
-   try {validate(p,source);setText(error,"");setEnabled(apply,true);}
-   catch(const std::exception&) {setText(error,tr("Revisa las medidas: la transición debe ser positiva y el diseño debe caber en la referencia.","Check dimensions: the transition must be positive and the design must fit the reference."));setEnabled(apply,false);updating=false;return;}
+   const auto fit=dtw::artworkFit(p,designHeight);
+   const bool compensate=checked(compensationCheck);
+   const auto position=targetPosition();
+   const bool showOriginal=original||!compensate;
+   setEnabled(holdOriginal,compensate);
+   setEnabled(strength,compensate);
+   setEnabled(apply,dtw::canApply(compensate,position,fit));
+   setText(pathNote,compensate||(position&&position->rotation!=dtw::Rotation::None)
+    ?tr("Los vectores se convierten en trazados subdivididos.","Vectors are converted to subdivided paths."):"");
+   setText(error,!compensate&&!position
+    ?tr("Elige un perfil y activa Colocar en la posición guardada.",
+        "Choose a profile and enable Place at saved position."):"");
+   if(fit!=dtw::ArtworkFit::Fits) {
+    showPreviewUnavailable(fitMessage(fit,p,designHeight));
+    updating=false;
+    return;
+   }
+   if(qt<int(*)(void*)>(L"Qt6Widgets.dll","?currentIndex@QTabWidget@@QEBAHXZ")(previewTabs)==0) {
+    if(qt<bool(*)(void*)>(L"Qt6Widgets.dll","?isVisible@QWidget@@QEBA_NXZ")(dialog))
+     vesselPreview.update(p,compensate);
+    updating=false;
+    return;
+   }
    auto r=qt<const int*(*)(void*)>(L"Qt6Widgets.dll","?geometry@QWidget@@QEBAAEBVQRect@@XZ")(preview);
    int width=std::clamp(r[2]-r[0]+1,610,2400),height=std::clamp(r[3]-r[1]+1,480,1800);
    const auto colors=theme();bool showZones=checked(zones);
-   std::ostringstream key;key.imbue(std::locale::classic());key<<std::setprecision(17)<<p.top<<','<<p.upper<<','<<p.bottom<<','<<p.lower<<','<<p.height<<','<<p.curve<<','<<p.offset<<','<<p.strength<<','<<width<<','<<height<<','<<original<<','<<showZones<<','<<colors.background<<colors.text<<colors.accent;
+   std::ostringstream key;key.imbue(std::locale::classic());key<<std::setprecision(17)<<p.top<<','<<p.upper<<','<<p.bottom<<','<<p.lower<<','<<p.height<<','<<p.curve<<','<<p.offset<<','<<p.strength<<','<<width<<','<<height<<','<<showOriginal<<','<<showZones<<','<<colors.background<<colors.text<<colors.accent;
    if(key.str()!=lastRenderKey) {
-    auto svg=dtw::previewSvg(p,source.single,source.maxx-source.minx,source.previewPaths,width,height,original,showZones,english,unitScale,unit,colors);
+    auto svg=dtw::previewSvg(p,source.single,source.maxx-source.minx,source.previewPaths,width,height,showOriginal,showZones,english,unitScale,unit,colors);
     alignas(16) byte pixmap[128]{};
     qt<void*(*)(void*)>(L"Qt6Gui.dll","??0QPixmap@@QEAA@XZ")(pixmap);
     bool loaded=qt<bool(*)(void*,const byte*,unsigned,const char*,int)>(L"Qt6Gui.dll","?loadFromData@QPixmap@@QEAA_NPEBEIPEBDV?$QFlags@W4ImageConversionFlag@Qt@@@@@Z")(pixmap,reinterpret_cast<const byte*>(svg.data()),unsigned(svg.size()),"SVG",0);
@@ -478,11 +565,17 @@ struct NativeDialog {
     if(!loaded)throw std::runtime_error(tr("El renderizador SVG de Qt no pudo dibujar la vista previa.","Qt could not render the SVG preview."));
     lastRenderKey=key.str();
    }
-  }catch(const std::exception& e){log(e.what());setText(error,e.what());setEnabled(apply,false);failed=true;}
+  }catch(const std::exception& e){
+   log(e.what());
+   showPreviewUnavailable(tr("No se pudo dibujar la vista previa. Consulta bridge.log.",
+                             "Could not draw the preview. See bridge.log."));
+   setEnabled(apply,false);
+   failed=true;
+  }
   updating=false;
  }
  void applyChanges() {
-  try {update();if(failed)return;auto p=parameters();validate(p,source);commit(source,p,targetPosition());qt<void(*)(void*)>(L"Qt6Widgets.dll","?accept@QDialog@@UEAAXXZ")(dialog);}
+  try {update();if(failed)return;commit(source,parameters(),targetPosition(),checked(compensationCheck));qt<void(*)(void*)>(L"Qt6Widgets.dll","?accept@QDialog@@UEAAXXZ")(dialog);}
   catch(const std::exception& e) {
    if(undoGroup){fn<void(*)(void*)>(profile->rollbackUndo)(undoGroup);deleteShape(undoGroup);undoGroup=nullptr;}
    log(e.what());setText(error,e.what());setEnabled(apply,false);failed=true;
@@ -500,7 +593,7 @@ struct NativeDialog {
    double values[]={p.top,p.upper,p.bottom,p.lower,p.height,p.offset};
    for(int i=0;i<6;i++)settings.set(keys[i],values[i]);
    settings.set("curvePercent",p.curve*100);settings.set("showZones",checked(zones)?1:0);
-   if(source.single)settings.set("deformationPercent",p.strength*100);
+   settings.set("deformationPercent",p.strength*100);
   }catch(const std::exception&){/* Keep previous valid dimensions. */}
  }
  static void CALLBACK finishPlacementFocus(HWND,UINT,UINT_PTR timerId,DWORD) {
