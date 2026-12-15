@@ -17,6 +17,8 @@ This is an unofficial project, maintained independently of LightBurn Software. T
 
 All addons currently use the same launcher and native bridge. Telegram setup is separate from the vector tools. See the [roadmap](ROADMAP.md) for planned work.
 
+Fresh builds include both measurement-driven vessel shapes in the 3D viewer. See the [Taper Warp Tools installation guide](addons/taper-warp-tools/INSTALL.md#3d-preview) for the default geometry and optional local meshes.
+
 ## Get started
 
 - **Use the tools:** follow the [installation guide](INSTALL.md).

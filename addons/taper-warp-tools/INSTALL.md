@@ -34,7 +34,9 @@ REA is not required to build or use these tools. It is used by maintainers to in
 4. Clear **Apply compensation**. Check that **Show compensation** clears and that toggling it inside **3D** only changes the preview. Click **Cancel** and verify the design in LightBurn is intact.
 5. Preview a design with a Line layer and a Fill or Offset Fill layer. Check that the filled layer is solid and that contours nested on that layer retain their holes.
 
-The preview uses LightBurn's bundled Qt WebEngine and requires WebGL support. Its local snapshot is removed when the dialog closes. If a snapshot is left behind, previews older than 24 hours are cleaned up when you open another preview. The viewer generates a vessel from the panel measurements and adapts the calibrated reference meshes when they are available. Place the optional `taper-warp-models.js` from the HTML prototype beside the viewer files in `viewer/` to keep the original lid and base details as the body resizes. The bundle is a local asset.
+The preview uses LightBurn's bundled Qt WebEngine and requires WebGL support. Its local snapshot is removed when the dialog closes. If a snapshot is left behind, previews older than 24 hours are cleaned up when you open another preview.
+
+The included viewer generates both vessel shapes directly from the panel measurements and the [documented lid, ring, and base dimensions](README.md). A compatible `taper-warp-models.js` beside the viewer files can supply optional reference meshes for a local installation. The viewer adapts those meshes to the same measurements while preserving their surface details. Keep any third-party mesh use within the terms of its license.
 
 ### Saved profiles
 
