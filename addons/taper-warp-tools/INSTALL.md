@@ -1,7 +1,7 @@
 # Install Taper Warp Tools
 
 1. Check that you have one of the exact **Windows x64** builds listed below.
-2. For a local source checkout, run root `build.cmd` from an x64 Visual Studio tools prompt and use `addons/taper-warp-tools/build/`. If using a portable archive, extract it to a fresh writable folder, such as a folder in Documents. Keep `TaperWarpTools.exe`, `native_bridge_v0710.dll`, and the `viewer/` folder together.
+2. For a local source checkout, run root `build.cmd` from an x64 Visual Studio tools prompt and use `addons/taper-warp-tools/build/`. If using a portable archive, extract it to a fresh writable folder, such as a folder in Documents. Keep `TaperWarpTools.exe`, `native_bridge_v0711.dll`, and the `viewer/` folder together.
 3. Save your work, close LightBurn, and run `TaperWarpTools.exe`. If the launcher cannot find LightBurn in the default location, it opens a file picker. If you have multiple installations, pass the path to the one you want to use.
 4. In LightBurn, select vector artwork and open **Addons → Taper Warp v2** or **Addons → Dual Taper Warp**. The **Addons** menu appears after **Help**.
 
@@ -34,7 +34,7 @@ REA is not required to build or use these tools. It is used by maintainers to in
 4. Clear **Apply compensation**. Check that **Show compensation** clears and that toggling it inside **3D** only changes the preview. Click **Cancel** and verify the design in LightBurn is intact.
 5. Preview a design with a Line layer and a Fill or Offset Fill layer. Check that the filled layer is solid and that contours nested on that layer retain their holes.
 
-The preview uses LightBurn's bundled Qt WebEngine and requires WebGL support. Its local snapshot is removed when the dialog closes. If a snapshot is left behind, previews older than 24 hours are cleaned up when you open another preview. The viewer uses geometry built from the panel measurements by default. To use the optional reference model bundle from the HTML prototype, place `taper-warp-models.js` beside the two viewer files in `viewer/`. That local bundle stays out of the portable package.
+The preview uses LightBurn's bundled Qt WebEngine and requires WebGL support. Its local snapshot is removed when the dialog closes. If a snapshot is left behind, previews older than 24 hours are cleaned up when you open another preview. The viewer generates a vessel from the panel measurements and adapts the calibrated reference meshes when they are available. Place the optional `taper-warp-models.js` from the HTML prototype beside the viewer files in `viewer/` to keep the original lid and base details as the body resizes. The bundle is a local asset.
 
 ### Saved profiles
 
