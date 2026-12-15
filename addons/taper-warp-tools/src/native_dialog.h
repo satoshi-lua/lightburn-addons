@@ -105,7 +105,7 @@ struct NativeDialog {
  std::string unit="mm",lastRenderKey;
  UINT_PTR timer=0;
  static constexpr int placeReferenceResult=2;
- NativeDialog(Session& s):source(s),settings(s.single),vesselPreview(s) {
+ NativeDialog(Session& s):source(s),settings(s.single),vesselPreview(s,settings) {
   if(taperMenu) {
    String title;qt<void*(*)(void*,void*)>(L"Qt6Widgets.dll","?title@QMenu@@QEBA?AVQString@@XZ")(taperMenu,&title);
    auto name=utf8(title);stringFree(title);name.erase(std::remove(name.begin(),name.end(),'&'),name.end());english=name.find("Laser Tools")!=std::string::npos;

@@ -16,12 +16,18 @@
     .bar { min-height: 47px; padding: 8px 12px; border-top: 1px solid #d9dee3; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .bar input[type=range] { flex: 1; min-width: 80px; }
     .bar output { width: 4ch; text-align: right; font-variant-numeric: tabular-nums; }
+    .bar select { font: inherit; color: inherit; border: 1px solid #b9c3cd; border-radius: 4px; padding: 4px 6px; background: #fff; }
+    .bar input[type=color] { width: 36px; height: 27px; padding: 2px; background: #fff; border: 1px solid #b9c3cd; border-radius: 4px; cursor: pointer; }
+    .color { display: inline-flex; align-items: center; gap: 6px; }
     .spacer { margin-right: auto; }
     button { font: inherit; color: inherit; background: #fff; border: 1px solid #b9c3cd; border-radius: 4px; padding: 5px 10px; cursor: pointer; }
     button:hover { background: #f3f6fa; }
+    button:disabled { opacity: .55; cursor: default; }
+    progress { width: 88px; }
     .hint { font-size: 12px; color: #4e5b67; }
     #status { min-height: 0; margin: 0; padding: 0 12px; font-size: 13px; color: #8b3816; }
     #status:not(:empty) { padding: 6px 12px; }
+    @media (max-width: 580px) { .orbit-hint { display: none; } }
   </style>
 </head>
 <body>
@@ -32,13 +38,27 @@
       <label for="angle" data-es="Girar vista">Orbit</label>
       <input id="angle" type="range" min="-180" max="180" step="1" value="0">
       <output id="degrees" for="angle">0°</output>
-      <span class="hint" data-es="Arrastra para orbitar · Rueda para acercar">Drag to orbit · Scroll to zoom</span>
+      <span class="hint orbit-hint" data-es="Arrastra para orbitar · Rueda para acercar">Drag to orbit · Scroll to zoom</span>
     </div>
     <div class="bar">
       <button id="front" type="button" data-es="Frente">Front</button>
       <button id="back" type="button" data-es="Reverso">Back</button>
-      <label class="spacer"><input id="seam" type="checkbox"> <span data-es="Mostrar unión">Show seam</span></label>
+      <label for="scene" data-es="Escena">Scene</label>
+      <select id="scene">
+        <option value="mist" data-es="Niebla">Mist</option>
+        <option value="gallery" data-es="Galería">Gallery</option>
+        <option value="graphite" data-es="Grafito">Graphite</option>
+      </select>
+      <label class="spacer"><input id="vignette" type="checkbox" checked> <span data-es="Viñeta">Vignette</span></label>
+      <label><input id="seam" type="checkbox"> <span data-es="Mostrar unión">Show seam</span></label>
       <label><input id="show-compensation" type="checkbox" checked> <span data-es="Mostrar compensación">Show compensation</span></label>
+      <label class="color"><span data-es="Color del termo">Vessel color</span><input id="vessel-color" type="color" value="#0c0d0d"></label>
+      <button id="export-png" type="button" data-es="Exportar vista" disabled>Export preview</button>
+      <button id="export-views" type="button" data-es="Exportar varias vistas" disabled>Export multiple previews</button>
+      <button id="export-video" type="button" data-es="Exportar video 360°" disabled>Export 360° video</button>
+      <button id="cancel-video" type="button" data-es="Cancelar exportación" hidden>Cancel export</button>
+      <progress id="video-progress" aria-label="Video export progress" hidden></progress>
+      <span class="hint" id="export-status" role="status"></span>
     </div>
   </main>
   <!-- VESSEL_VIEWER_SCRIPTS -->

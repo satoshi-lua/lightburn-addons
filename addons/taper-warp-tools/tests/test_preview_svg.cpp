@@ -39,6 +39,13 @@ int main() {
   dtw::writeVesselPreviewPage(page,"<!-- VESSEL_VIEWER_SCRIPTS -->","","",single?p:dual,single,false,false,paths,styles);
   assert(page.str().find("{compensate:false,")!=std::string::npos);
   assert(page.str().find("pointStride:3,paths:[{layer:2,fill:true,stroke:false,points:[0,-20,0,1,20,0,")!=std::string::npos);
+  assert(page.str().find("taperWarpPreview.scene=\"mist\";")!=std::string::npos);
+  assert(page.str().find("taperWarpPreview.vignette=true;")!=std::string::npos);
+  std::ostringstream studio;
+  dtw::writeVesselPreviewPage(studio,"<!-- VESSEL_VIEWER_SCRIPTS -->","","",single?p:dual,single,false,false,paths,styles,
+                              "#123456",true,single?"graphite":"invalid scene",false);
+  assert(studio.str().find(single?"taperWarpPreview.scene=\"graphite\";":"taperWarpPreview.scene=\"mist\";")!=std::string::npos);
+  assert(studio.str().find("taperWarpPreview.vignette=false;")!=std::string::npos);
   std::ostringstream compensated;
   dtw::writeVesselPreview(compensated,single?p:dual,single,true,true,paths,{{3,false,true}});
   assert(compensated.str().find("{compensate:true,")!=std::string::npos);

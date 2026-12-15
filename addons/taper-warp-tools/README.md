@@ -19,6 +19,12 @@ Both warp dialogs open with a **3D** preview of the selected vectors on the vess
 
 The dialog keeps its layout while the 3D preview loads. The loading message clears when the vessel's first frame is drawn. If the artwork exceeds the engraving height, the preview reports the size issue.
 
+**Scene** switches between **Mist**, **Gallery**, and **Graphite** at the current viewing angle. **Vignette** darkens the scene edges. The preview uses a higher internal resolution to smooth curved edges and keep engraved details clear. The vessel color, scene, and vignette settings are remembered separately for each tool.
+
+**Export preview** saves the current viewing angle as a PNG. **Export multiple previews** saves four PNGs at 0°, 90°, 180° and 270° in a new subfolder of the selected destination. Each PNG shows the current color and engraving, tightly cropped to the vessel on a transparent background.
+
+**Export 360° video** makes a silent six-second portrait MP4 (720 × 960) with one full turn from the front. It uses the selected scene and vignette, the vessel color, and preview compensation. Encoding uses Windows Media Foundation.
+
 The 3D vessel follows the panel measurements, including when using the optional reference meshes. The lid, metal ring, and base sit outside the engraving area. The Taper Warp v2 model adds a 3.5 mm lid, a 10 mm ring, and a 13.5 mm base. The lid and ring use the upper diameter, with a 0.1 mm shoulder overhang on each side of the body. Dual Taper Warp uses a 14 mm lid, a 9.6 mm ring, and a 20 mm base.
 
 Each tool can save its own geometry profiles. Both tools share engraving-position profiles, which capture the center of the current selection and the chosen placement rotation. Enable **Place at saved position** to rotate the warped result by the chosen angle and center it at that position. One **Undo** reverses the warp, rotation, and placement.
@@ -56,7 +62,7 @@ The Windows x64 launcher verifies the full executable SHA-256 and checks the map
 | LightBurn | Executable SHA-256 | Verification |
 | --- | --- | --- |
 | 2.1.04 | `68a80dabab4b05c3773a231d3aaaa0adf64df61b4bee2aeced6fa369b0ef149b` | Existing adapter carried forward |
-| 2.2.01 | `1c7c1d2d0843535bcd3188b569ca2b1ace5c1281eb0324de9aa881ebb65b4b3b` | Both tools user-validated with addon 0.7.10. Static checks and standalone tests passed. |
+| 2.2.01 | `1c7c1d2d0843535bcd3188b569ca2b1ace5c1281eb0324de9aa881ebb65b4b3b` | Integrated 3D studio update user-validated with addon 0.7.15. Static checks and standalone tests passed. |
 
 See the [installation guide](INSTALL.md) for local builds, optional portable installs, profile preservation, and manual test steps. See the collection-wide [compatibility guide](../../docs/COMPATIBILITY.md) for verification boundaries.
 

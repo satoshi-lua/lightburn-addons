@@ -10,7 +10,7 @@ This is an unofficial project, maintained independently of LightBurn Software. T
 
 | Addon | What it does | Status |
 | --- | --- | --- |
-| [Taper Warp Tools](addons/taper-warp-tools/README.md) | Taper Warp v2 and Dual Taper Warp with integrated 3D previews, adjustable deformation, and saved geometry and engraving positions | Both tools user-validated on LightBurn 2.2.01 with addon 0.7.10 |
+| [Taper Warp Tools](addons/taper-warp-tools/README.md) | Taper Warp v2 and Dual Taper Warp with integrated 3D studio scenes, PNG and 360° video exports, adjustable deformation, and saved profiles | Integrated 3D studio update user-validated on LightBurn 2.2.01 with addon 0.7.15 |
 | [Telegram Notifications](addons/telegram-notifications/README.md) | Sends a Telegram notice when LightBurn reports completion | Implemented; user-validated with LightBurn 2.2.01 in the rotary/split workflow |
 | [Swap Positions](addons/swap-positions/README.md) | Exchanges the centers of two vector objects or groups with one Undo | User-validated in LightBurn |
 | [Name + Logo](addons/name-logo/README.md) | Editable names with a fixed right edge, CSV/TXT batches, JCZ Live Framing and offline simulation | Flat JCZ batch engraving user-validated on LightBurn 2.2.01 with addon 0.7.1 |

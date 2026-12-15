@@ -4,6 +4,17 @@
 #include <string_view>
 
 namespace dtw {
+inline constexpr std::string_view defaultVesselColor = "#0c0d0d";
+
+inline bool validVesselColor(std::string_view color) {
+ if(color.size()!=7||color.front()!='#')return false;
+ return color.substr(1).find_first_not_of("0123456789abcdefABCDEF")==std::string_view::npos;
+}
+
+inline bool validStudioScene(std::string_view scene) {
+ return scene=="mist"||scene=="gallery"||scene=="graphite";
+}
+
 struct VesselPathStyle {
  int layer = 0;
  bool fill = false;
@@ -54,12 +65,18 @@ inline void writeVesselPreview(std::ostream& out, const Parameters& p, bool sing
 
 inline void writeVesselPreviewPage(std::ostream& out, std::string_view page, std::string_view renderer,
                                    std::string_view models, const Parameters& p, bool single, bool english, bool compensate,
-                                   const std::vector<PreviewPath>& paths, const std::vector<VesselPathStyle>& styles) {
+                                   const std::vector<PreviewPath>& paths, const std::vector<VesselPathStyle>& styles,
+                                   std::string_view color=defaultVesselColor, bool exportAvailable=false,
+                                   std::string_view scene="mist", bool vignette=true) {
  constexpr std::string_view marker = "<!-- VESSEL_VIEWER_SCRIPTS -->";
  const auto insertAt = page.find(marker);
  if (insertAt == std::string_view::npos) throw std::runtime_error("The 3D viewer page is incomplete.");
  out << page.substr(0, insertAt) << "<script>\n";
  writeVesselPreview(out, p, single, english, compensate, paths, styles);
+ out << "\nwindow.taperWarpPreview.color=\"" << (validVesselColor(color)?color:defaultVesselColor) << "\";"
+     << "\nwindow.taperWarpPreview.exportAvailable=" << (exportAvailable?"true":"false") << ';'
+     << "\nwindow.taperWarpPreview.scene=\"" << (validStudioScene(scene)?scene:"mist") << "\";"
+     << "\nwindow.taperWarpPreview.vignette=" << (vignette?"true":"false") << ';';
  out << "\n</script>\n<script>\n" << models << "\n" << renderer << "\n</script>\n"
      << page.substr(insertAt + marker.size());
 }
