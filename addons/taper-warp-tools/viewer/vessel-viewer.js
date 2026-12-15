@@ -12,6 +12,18 @@
   const dualReference = { height: 108, upper: 61, lower: 24, bottom: 70, curve: .49 };
   const azimuth = get("angle"), canvas = get("vessel"), status = get("status");
   const seam = get("seam"), showCompensation = get("show-compensation");
+  const scenePicker = get("scene"), vignette = get("vignette");
+  const studioScenes = ["mist", "gallery", "graphite"];
+  const colorPicker = get("vessel-color"), exportButton = get("export-png"), exportViewsButton = get("export-views");
+  const exportVideoButton = get("export-video"), cancelVideoButton = get("cancel-video");
+  const videoProgress = get("video-progress");
+  const exportStatus = get("export-status");
+  colorPicker.value = /^#[0-9a-f]{6}$/i.test(input.color ?? "") ? input.color : "#0c0d0d";
+  scenePicker.value = studioScenes.includes(input.scene) ? input.scene : "mist";
+  vignette.checked = input.vignette !== false;
+  const readyTitle = "LightBurn Addons · 3D ready";
+  const focal = 4.15;
+  const exportSize = 1600;
   showCompensation.checked = input.compensate !== false;
   const pointStride = input.pointStride ?? 4;
   let artworkRevision = 0;
@@ -21,6 +33,7 @@
   if (!input.english) {
     document.documentElement.lang = "es";
     document.querySelectorAll("[data-es]").forEach(item => { item.textContent = item.dataset.es; });
+    videoProgress.setAttribute("aria-label", "Progreso de la exportación de video");
   }
   document.title = "LightBurn Addons · " + tool;
   canvas.setAttribute("aria-label", tr("Rotate the vessel with the arrow keys. Zoom with plus and minus.",
@@ -386,87 +399,26 @@
     ctx.resetTransform();
   }
 
-  const VESSEL_VERTEX = [
-    "precision mediump float;",
-    "attribute vec3 aPosition;",
-    "attribute vec3 aNormal;",
-    "attribute vec2 aUv;",
-    "uniform vec3 uRight, uUp, uEye;",
-    "uniform float uDistance, uAspect;",
-    "varying vec3 vPosition, vNormal;",
-    "varying vec2 vUv;",
-    "void main() {",
-    "  vPosition = aPosition; vNormal = aNormal; vUv = aUv * 2.0 + 0.5;",
-    "  float depth = uDistance - dot(uEye, aPosition);",
-    "  float focal = 4.15 * min(uAspect, 1.0);",
-    "  gl_Position = vec4(focal * dot(uRight, aPosition) / uAspect,",
-    "                     focal * dot(uUp, aPosition), 1.01835 * depth - 0.20183, depth);",
-    "}"
-  ].join("\n");
-  const VESSEL_FRAGMENT = [
-    "precision mediump float;",
-    "uniform sampler2D uArtwork;",
-    "uniform vec3 uRight, uUp, uEye;",
-    "uniform float uDistance, uSeam;",
-    "uniform bool uDual;",
-    "uniform int uMaterial;",
-    "varying vec3 vPosition, vNormal;",
-    "varying vec2 vUv;",
-    "float panelLight(vec3 reflected, vec3 axis, float edge, float softness) {",
-    "  return exp2(-softness * abs(dot(reflected, axis) - edge));",
-    "}",
-    "vec3 satinSteel(float highlight, float softLight, vec3 reflected, float rim) {",
-    "  float sky = smoothstep(-0.58, 0.68, reflected.y);",
-    "  float brushed = 0.005*sin(vPosition.y*425.0) + 0.003*sin(vPosition.y*983.0 + vUv.x*5.0);",
-    "  float chrome = clamp(0.30 + 0.34*sky + 0.30*highlight + 0.17*softLight + rim + brushed, 0.0, 1.0);",
-    "  return mix(vec3(0.15, 0.20, 0.24), vec3(0.85, 0.87, 0.89), chrome);",
-    "}",
-    "void main() {",
-    "  if (uMaterial == 5) {",
-    "    vec2 p = vUv * 2.0 - 1.0;",
-    "    float radius = dot(p,p);",
-    "    float opacity = 0.33 * exp2(-7.0*radius) * (1.0-smoothstep(0.46,0.96,radius));",
-    "    opacity *= smoothstep(0.0,0.24,uEye.y);",
-    "    gl_FragColor = vec4(vec3(0.17,0.25,0.34) * opacity,opacity);",
-    "    return;",
-    "  }",
-    "  vec3 n = normalize(vNormal);",
-    "  vec3 light = normalize(vec3(-0.59,0.65,0.66));",
-    "  vec3 fill = normalize(0.60*uEye + 0.74*uRight + 0.39*uUp);",
-    "  vec3 view = normalize(uDistance*uEye - vPosition);",
-    "  vec3 reflected = reflect(-view, n);",
-    "  float diffuse = max(dot(n, light), 0.0);",
-    "  float bounce = max(dot(n, fill), 0.0);",
-    "  float edge = pow(1.0 - clamp(dot(n, view), 0.0, 1.0), 3.0);",
-    "  float highlight = panelLight(reflected,vec3(1.0,0.0,0.0),-0.53,16.0) * smoothstep(-0.32,0.64,reflected.z);",
-    "  float softLight = panelLight(reflected,uRight,0.51,6.0) * smoothstep(-0.65,0.81,dot(reflected,uEye));",
-    "  vec3 steel = satinSteel(highlight,softLight,reflected,0.09*edge);",
-    "  vec3 color;",
-    "  if (uMaterial == 0) {",
-    "    vec3 coat = vec3(0.047,0.049,0.052);",
-    "    float lightLevel = 0.65 + 0.44*diffuse + 0.23*bounce;",
-    "    float seamShade = 0.87 + 0.13*smoothstep(0.0,0.055,min(vUv.y,1.0-vUv.y));",
-    "    vec3 painted = seamShade * (coat*lightLevel + vec3(0.69,0.84,0.93)*(0.024*highlight + 0.089*softLight + 0.093*edge));",
-    "    float engravingHighlight = panelLight(reflected,uRight,-0.34,12.0) * smoothstep(-0.45,0.50,dot(reflected,uEye));",
-    "    vec3 etched = steel * vec3(0.90,0.92,0.93) + vec3(0.031 + 0.17*engravingHighlight);",
-    "    color = mix(painted, etched, texture2D(uArtwork, vUv).r);",
-    "    float angle = fract(vUv.x + 0.5);",
-    "    float edgeDistance = min(angle, 1.0-angle);",
-    "    float guide = (1.0 - smoothstep(0.0012, 0.0027, edgeDistance)) * step(0.34, fract(vUv.y*26.0));",
-    "    color = mix(color, vec3(0.26, 0.71, 1.0), guide*uSeam);",
-    "  } else if (uMaterial == 1 || (uMaterial == 3 && uDual)) {",
-    "    color = steel * (0.92 + 0.08*diffuse);",
-    "  } else if (uMaterial == 2) {",
-    "    color = steel * (0.49 + 0.24*diffuse + 0.09*bounce);",
-    "  } else if (uMaterial == 4) {",
-    "    vec3 lid = uDual ? vec3(0.56,0.61,0.64) : vec3(0.16,0.19,0.22);",
-    "    color = lid*(0.66 + 0.34*diffuse + 0.14*bounce) + vec3(0.12*highlight + 0.09*softLight + 0.14*edge);",
-    "  } else {",
-    "    color = vec3(0.14, 0.16, 0.18) + vec3(0.15*diffuse + 0.12*bounce);",
-    "  }",
-    "  gl_FragColor = vec4(clamp(color,0.0,1.0), 1.0);",
-    "}"
-  ].join("\n");
+  const VESSEL_VERTEX = `
+    precision highp float;
+    attribute vec3 aPosition, aNormal;
+    attribute vec2 aUv;
+    uniform vec3 uRight, uUp, uEye;
+    uniform float uDistance, uAspect, uGround, uMirror;
+    varying vec3 vPosition, vNormal;
+    varying vec2 vUv;
+    void main() {
+      vPosition = aPosition;
+      vNormal = aNormal;
+      vUv = aUv * 2.0 + 0.5;
+      vec3 world = aPosition;
+      world.y = mix(world.y, 2.0 * uGround - world.y, uMirror);
+      float depth = uDistance - dot(uEye, world);
+      float lens = ${focal.toFixed(2)} * min(uAspect, 1.0);
+      gl_Position = vec4(lens * dot(uRight, world) / uAspect,
+                         lens * dot(uUp, world), 1.01835 * depth - 0.20183, depth);
+    }
+  `;
 
   function meshWithShadow(vertices) {
     const wordsPerVertex = 8;
@@ -485,22 +437,102 @@
       combined.set([x * halfSize, bottom - 48, z * halfSize, 0, 32767, 0, x * 8192, z * 8192], i);
       i += wordsPerVertex;
     }
-    return { combined, shadowStart: packed.length / wordsPerVertex };
+    return { combined, shadowStart: packed.length / wordsPerVertex, foot: foot / unit, floor: (bottom - 48) / unit };
+  }
+
+  function camera(angle, pitchDegrees = elevation) {
+    const pitch = radians(pitchDegrees), yaw = radians(angle);
+    const pitchSin = Math.sin(pitch), pitchCos = Math.cos(pitch);
+    const yawSin = Math.sin(yaw), yawCos = Math.cos(yaw);
+    return { right: [yawCos, 0, -yawSin], up: [-yawSin * pitchSin, pitchCos, -yawCos * pitchSin],
+      eye: [yawSin * pitchCos, pitchSin, yawCos * pitchCos] };
+  }
+
+  function exportDistance(vertices, angles) {
+    // Fit all projected vertices with a small guard band. Use the same scale for every image in the set.
+    let required = .25;
+    const guard = .94;
+    for (const angle of angles) {
+      const { right, up, eye } = camera(angle);
+      for (let i = 0; i < vertices.length; i += 8) {
+        const x = vertices[i] / unit, y = vertices[i + 1] / unit, z = vertices[i + 2] / unit;
+        const horizontal = Math.abs(x * right[0] + y * right[1] + z * right[2]);
+        const vertical = Math.abs(x * up[0] + y * up[1] + z * up[2]);
+        const depth = x * eye[0] + y * eye[1] + z * eye[2];
+        required = Math.max(required, depth + Math.max(.25, focal * Math.max(horizontal, vertical) / guard));
+      }
+    }
+    return required;
+  }
+
+  function videoDistance(vertices, aspect) {
+    // Fit a level camera through a full turn. Use one distance to avoid zooming as the vessel rotates.
+    const guard = .82;
+    const horizontalFit = Math.hypot(1, focal / guard);
+    let required = .25;
+    for (let i = 0; i < vertices.length; i += 8) {
+      const radius = Math.hypot(vertices[i], vertices[i + 2]) / unit;
+      const height = Math.abs(vertices[i + 1]) / unit;
+      required = Math.max(required, radius * horizontalFit, radius + Math.max(.25, focal * aspect * height / guard));
+    }
+    return required;
+  }
+
+  function liveDistance(vertices, cameraAxes, focalX, focalY) {
+    const { right, up, eye } = cameraAxes;
+    let required = 3.15;
+    for (let i = 0; i < vertices.length; i += 8) {
+      const x = vertices[i] / unit, y = vertices[i + 1] / unit, z = vertices[i + 2] / unit;
+      const horizontal = Math.abs(x * right[0] + y * right[1] + z * right[2]) * focalX;
+      const vertical = Math.abs(x * up[0] + y * up[1] + z * up[2]) * focalY;
+      const depth = x * eye[0] + y * eye[1] + z * eye[2];
+      required = Math.max(required, depth + Math.max(.25, horizontal / .83, vertical / .82));
+    }
+    return required * distance / 2.8;
+  }
+
+  function cropExport() {
+    const copy = document.createElement("canvas");
+    copy.width = canvas.width;
+    copy.height = canvas.height;
+    const ctx = copy.getContext("2d");
+    ctx.drawImage(canvas, 0, 0);
+    const { data } = ctx.getImageData(0, 0, copy.width, copy.height);
+    let left = copy.width, top = copy.height, right = -1, bottom = -1;
+    for (let y = 0; y < copy.height; y++) {
+      for (let x = 0, alpha = (y * copy.width) * 4 + 3; x < copy.width; x++, alpha += 4) {
+        if (!data[alpha]) continue;
+        left = Math.min(left, x);
+        top = Math.min(top, y);
+        right = Math.max(right, x);
+        bottom = y;
+      }
+    }
+    if (right < left) throw new Error("The rendered vessel is empty.");
+    const cropped = document.createElement("canvas");
+    cropped.width = right - left + 1;
+    cropped.height = bottom - top + 1;
+    cropped.getContext("2d").drawImage(copy, left, top, cropped.width, cropped.height, 0, 0, cropped.width, cropped.height);
+    const prefix = "data:image/png;base64,";
+    const png = cropped.toDataURL("image/png");
+    if (!png.startsWith(prefix)) throw new Error("Could not encode the exported PNG.");
+    return png.slice(prefix.length);
   }
 
   function createRenderer() {
     const gl = canvas.getContext("webgl", { antialias: true, alpha: true, depth: true });
     if (!gl) throw new Error("WebGL unavailable");
+    const highPrecision = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT).precision > 0;
     function compile(type, source) {
       const shader = gl.createShader(type);
-      gl.shaderSource(shader, source);
+      gl.shaderSource(shader, highPrecision ? source : source.replace("precision highp float;", "precision mediump float;"));
       gl.compileShader(shader);
       if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
       return shader;
     }
     const program = gl.createProgram();
     const vertex = compile(gl.VERTEX_SHADER, VESSEL_VERTEX);
-    const fragment = compile(gl.FRAGMENT_SHADER, VESSEL_FRAGMENT);
+    const fragment = compile(gl.FRAGMENT_SHADER, vesselStudio.fragment);
     gl.attachShader(program, vertex);
     gl.attachShader(program, fragment);
     gl.linkProgram(program);
@@ -510,22 +542,31 @@
     gl.useProgram(program);
 
     const uniforms = Object.fromEntries(
-      ["uRight", "uUp", "uEye", "uDistance", "uAspect", "uArtwork", "uSeam", "uDual", "uMaterial"]
+      ["uRight", "uUp", "uEye", "uDistance", "uAspect", "uArtwork", "uSeam", "uDual", "uMaterial", "uCoat",
+        "uEnvironment", "uFoot", "uGround", "uMirror", "uReflection", "uViewport"]
         .map(name => [name, gl.getUniformLocation(program, name)])
     );
+    const drawScenery = vesselStudio.createScenery(gl, compile);
+    const drawReflection = vesselStudio.createFloorReflection(gl, vesselStudio.createEnvironment(gl));
+    gl.uniform1i(uniforms.uEnvironment, 1);
+    gl.uniform1i(uniforms.uReflection, 2);
     let reference;
     if (model) {
       try { reference = decodeReference(model); }
       catch (error) { console.warn("3D reference mesh:", error); }
     }
     const vertices = gl.createBuffer(), indices = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, vertices);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indices);
-    for (const [name, size, offset] of [["aPosition", 3, 0], ["aNormal", 3, 6], ["aUv", 2, 12]]) {
-      const location = gl.getAttribLocation(program, name);
-      gl.enableVertexAttribArray(location);
-      gl.vertexAttribPointer(location, size, gl.SHORT, true, 16, offset);
+    const attributes = [["aPosition", 3, 0], ["aNormal", 3, 6], ["aUv", 2, 12]]
+      .map(([name, size, offset]) => [gl.getAttribLocation(program, name), size, offset]);
+    function bindMesh() {
+      gl.bindBuffer(gl.ARRAY_BUFFER, vertices);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indices);
+      for (const [location, size, offset] of attributes) {
+        gl.enableVertexAttribArray(location);
+        gl.vertexAttribPointer(location, size, gl.SHORT, true, 16, offset);
+      }
     }
+    bindMesh();
 
     const textureCanvas = document.createElement("canvas");
     const textureLimit = gl.getParameter(gl.MAX_TEXTURE_SIZE);
@@ -537,15 +578,29 @@
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    const anisotropic = gl.getExtension("EXT_texture_filter_anisotropic");
+    if (anisotropic) {
+      const maximum = gl.getParameter(anisotropic.MAX_TEXTURE_MAX_ANISOTROPY_EXT);
+      gl.texParameterf(gl.TEXTURE_2D, anisotropic.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, maximum));
+    }
     gl.enable(gl.DEPTH_TEST);
     gl.clearColor(0, 0, 0, 0);
     gl.uniform1i(uniforms.uDual, input.single ? 0 : 1);
-    let painted = null, paintedRevision = -1, meshKey = null, mesh, shadowStart;
+    let painted = null, paintedRevision = -1, meshKey = null, mesh, shadowStart, floor;
 
-    return () => {
-      const ratio = Math.min(window.devicePixelRatio || 1, 2);
-      const width = Math.max(1, Math.round(canvas.clientWidth * ratio));
-      const height = Math.max(1, Math.round(canvas.clientHeight * ratio));
+    function drawVessel() {
+      for (const [first, count, material] of mesh.parts) {
+        gl.uniform1i(uniforms.uMaterial, material);
+        gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, first * 2);
+      }
+    }
+
+    return (preview = null) => {
+      const cssWidth = Math.max(1, canvas.clientWidth), cssHeight = Math.max(1, canvas.clientHeight);
+      const ratio = Math.min(Math.max(1.75, Math.min(window.devicePixelRatio || 1, 2)),
+        Math.sqrt(3600000 / (cssWidth * cssHeight)), textureLimit / Math.max(cssWidth, cssHeight));
+      const width = preview?.width ?? (preview ? exportSize : Math.max(1, Math.round(cssWidth * ratio)));
+      const height = preview?.height ?? (preview ? exportSize : Math.max(1, Math.round(cssHeight * ratio)));
       if (canvas.width !== width) canvas.width = width;
       if (canvas.height !== height) canvas.height = height;
       gl.viewport(0, 0, width, height);
@@ -556,12 +611,16 @@
         mesh = reference ? calibratedMesh(reference) : measurementMesh();
         const ground = meshWithShadow(mesh.vertices);
         shadowStart = ground.shadowStart;
+        floor = ground.floor;
+        gl.uniform1f(uniforms.uGround, floor);
+        gl.uniform1f(uniforms.uFoot, ground.foot);
         gl.bufferData(gl.ARRAY_BUFFER, ground.combined, gl.STATIC_DRAW);
         gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.indices, gl.STATIC_DRAW);
         meshKey = nextMeshKey;
       }
 
-      const compensated = showCompensation.checked;
+      const video = preview?.video;
+      const compensated = video ? video.compensated : showCompensation.checked;
       if (painted !== compensated || paintedRevision !== artworkRevision) {
         paintArtwork(textureCanvas, compensated);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, textureCanvas);
@@ -570,30 +629,157 @@
         paintedRevision = artworkRevision;
       }
 
-      const pitch = radians(elevation), yaw = radians(azimuth.valueAsNumber);
-      const pitchSin = Math.sin(pitch), pitchCos = Math.cos(pitch);
-      const yawSin = Math.sin(yaw), yawCos = Math.cos(yaw);
-      gl.uniform3f(uniforms.uRight, yawCos, 0, -yawSin);
-      gl.uniform3f(uniforms.uUp, -yawSin * pitchSin, pitchCos, -yawCos * pitchSin);
-      gl.uniform3f(uniforms.uEye, yawSin * pitchCos, pitchSin, yawCos * pitchCos);
-      gl.uniform1f(uniforms.uDistance, distance);
-      gl.uniform1f(uniforms.uAspect, width / height);
+      const axes = camera(preview ? preview.angle : azimuth.valueAsNumber, video ? levelPitch : elevation);
+      const { right, up, eye } = axes;
+      gl.uniform3f(uniforms.uRight, ...right);
+      gl.uniform3f(uniforms.uUp, ...up);
+      gl.uniform3f(uniforms.uEye, ...eye);
+      const color = video ? video.color : colorPicker.value;
+      gl.uniform3f(uniforms.uCoat, ...[1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16) / 255));
+      const aspect = width / height;
+      const focalY = focal * Math.min(aspect, 1), focalX = focalY / aspect;
+      let viewDistance;
+      if (video) {
+        video.distance ??= videoDistance(mesh.vertices, aspect);
+        viewDistance = video.distance;
+      } else if (preview) {
+        viewDistance = exportDistance(mesh.vertices, preview.angles);
+      } else {
+        viewDistance = liveDistance(mesh.vertices, axes, focalX, focalY);
+      }
+      gl.uniform1f(uniforms.uDistance, viewDistance);
+      gl.uniform1f(uniforms.uAspect, aspect);
       gl.uniform1i(uniforms.uArtwork, 0);
-      gl.uniform1f(uniforms.uSeam, seam.checked ? 1 : 0);
-      if (elevation > 0) {
-        gl.uniform1i(uniforms.uMaterial, 5);
-        gl.drawArrays(gl.TRIANGLE_STRIP, shadowStart, 4);
+      gl.uniform1f(uniforms.uSeam, !preview && seam.checked ? 1 : 0);
+      if (!preview || video) {
+        const showFloor = eye[1] * viewDistance > floor + .015;
+        if (showFloor) {
+          drawReflection(width, height, () => {
+            gl.uniform1f(uniforms.uMirror, 1);
+            try { drawVessel(); }
+            finally { gl.uniform1f(uniforms.uMirror, 0); }
+          });
+        }
+        drawScenery({ ...axes, focal: [focalX, focalY], distance: viewDistance, floor,
+          stage: studioScenes.indexOf(video?.scene ?? scenePicker.value), vignette: Number(video?.vignette ?? vignette.checked) });
+        gl.useProgram(program);
+        bindMesh();
+        if (showFloor) {
+          gl.uniform2f(uniforms.uViewport, width, height);
+          gl.enable(gl.BLEND);
+          gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+          gl.uniform1i(uniforms.uMaterial, 5);
+          gl.drawArrays(gl.TRIANGLE_STRIP, shadowStart, 4);
+          gl.disable(gl.BLEND);
+        }
       }
-      for (const [first, count, material] of mesh.parts) {
-        gl.uniform1i(uniforms.uMaterial, material);
-        gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, first * 2);
-      }
+      drawVessel();
     };
   }
 
   let draw = null, frame = null, frameAnnounced = false;
+  let exportFrames = null, exporting = false, videoExport = null;
+  function refreshExportControls() {
+    const disabled = !frameAnnounced || !input.exportAvailable || exporting;
+    exportButton.disabled = disabled;
+    exportViewsButton.disabled = disabled;
+    exportVideoButton.disabled = disabled;
+    colorPicker.disabled = exporting;
+    scenePicker.disabled = exporting;
+    vignette.disabled = exporting;
+    showCompensation.disabled = Boolean(videoExport);
+  }
+  window.vesselExportPart = (index, offset, count) => {
+    const image = videoExport?.index === index ? videoExport.frame : exportFrames?.[index];
+    if (!image) return "";
+    return count ? image.slice(offset, offset + count) : String(image.length);
+  };
+  window.finishVesselExport = result => {
+    const previousVideo = videoExport;
+    videoExport = null;
+    exportFrames = null;
+    exporting = false;
+    cancelVideoButton.hidden = true;
+    videoProgress.hidden = true;
+    if (previousVideo?.pending) window.updateTaperWarpPreview(previousVideo.pending);
+    if (frameAnnounced) document.title = readyTitle;
+    exportStatus.textContent = {
+      saved: previousVideo ? tr("MP4 saved.", "Video MP4 guardado.") : tr("PNG export saved.", "Exportación PNG guardada."),
+      error: previousVideo ? tr("Could not export the MP4 video.", "No se pudo exportar el video MP4.") :
+        tr("Could not export the PNG preview.", "No se pudo exportar la vista PNG.")
+    }[result] ?? "";
+    refreshExportControls();
+  };
+  function exportPreviews(multiple) {
+    if (!draw || !frameAnnounced || !input.exportAvailable || exporting) return;
+    exporting = true;
+    exportStatus.textContent = tr("Preparing export…", "Preparando exportación…");
+    refreshExportControls();
+    const angles = multiple ? [0, 90, 180, 270] : [azimuth.valueAsNumber];
+    try {
+      try {
+        exportFrames = angles.map(angle => {
+          draw({ angle, angles });
+          return cropExport();
+        });
+      } finally {
+        draw();
+      }
+      document.title = multiple ? "LightBurn Addons · Export multiple previews" : "LightBurn Addons · Export preview";
+    } catch (error) {
+      window.finishVesselExport("error");
+      console.warn("PNG export:", error);
+    }
+  }
+  function startVideoExport() {
+    if (!draw || !frameAnnounced || !input.exportAvailable || exporting) return;
+    const copy = document.createElement("canvas");
+    videoExport = { color: colorPicker.value, compensated: showCompensation.checked,
+      scene: scenePicker.value, vignette: vignette.checked, copy, index: -1, frame: "" };
+    exporting = true;
+    cancelVideoButton.disabled = false;
+    exportStatus.textContent = tr("Preparing video…", "Preparando video…");
+    refreshExportControls();
+    document.title = "LightBurn Addons · Export 360 video";
+  }
+  window.renderVesselVideoFrame = (index, count, width, height) => {
+    const video = videoExport;
+    if (!draw || !video) return "";
+    try {
+      const { copy } = video;
+      if (index === 0) {
+        copy.width = width;
+        copy.height = height;
+        cancelVideoButton.hidden = false;
+        videoProgress.max = count;
+        videoProgress.hidden = false;
+        exportStatus.textContent = tr("Exporting video…", "Exportando video…");
+      }
+      const ctx = copy.getContext("2d");
+      ctx.imageSmoothingQuality = "high";
+      try {
+        const scale = 4 / 3;
+        draw({ angle: index * 360 / count, width: Math.round(width * scale), height: Math.round(height * scale), video });
+        ctx.drawImage(canvas, 0, 0, width, height);
+      } finally {
+        draw();
+      }
+      const prefix = "data:image/jpeg;base64,";
+      const jpeg = copy.toDataURL("image/jpeg", .94);
+      if (!jpeg.startsWith(prefix)) throw new Error("Could not encode the video frame.");
+      video.frame = jpeg.slice(prefix.length);
+      video.index = index;
+      videoProgress.value = index + 1;
+      return String(video.frame.length);
+    } catch (error) {
+      console.warn("Video export:", error);
+      return "";
+    }
+  };
   function rendererFailed(error) {
     draw = null;
+    frameAnnounced = false;
+    refreshExportControls();
     status.textContent = tr("The 3D preview could not render.", "No se pudo dibujar la vista 3D.");
     document.title = "LightBurn Addons · 3D failed";
     console.warn("3D preview:", error);
@@ -615,13 +801,18 @@
         // The host can uncover the view after WebEngine presents the rendered frame.
         requestAnimationFrame(() => {
           if (frameAnnounced || draw !== render) return;
-          document.title = "LightBurn Addons · 3D ready";
           frameAnnounced = true;
+          refreshExportControls();
+          document.title = readyTitle;
         });
       }
     });
   }
   window.updateTaperWarpPreview = parameters => {
+    if (videoExport) {
+      videoExport.pending = parameters;
+      return;
+    }
     if (parameters.compensate !== input.compensate) showCompensation.checked = parameters.compensate;
     Object.assign(input, parameters);
     artworkRevision++;
@@ -647,6 +838,24 @@
   azimuth.addEventListener("input", scheduleDraw);
   seam.addEventListener("change", scheduleDraw);
   showCompensation.addEventListener("change", scheduleDraw);
+  colorPicker.addEventListener("input", scheduleDraw);
+  colorPicker.addEventListener("change", () => {
+    scheduleDraw();
+    document.title = "LightBurn Addons · Vessel color " + colorPicker.value;
+  });
+  function saveStudio() {
+    scheduleDraw();
+    document.title = "LightBurn Addons · Vessel studio " + scenePicker.value + ":" + Number(vignette.checked);
+  }
+  scenePicker.addEventListener("change", saveStudio);
+  vignette.addEventListener("change", saveStudio);
+  exportButton.addEventListener("click", () => exportPreviews(false));
+  exportViewsButton.addEventListener("click", () => exportPreviews(true));
+  exportVideoButton.addEventListener("click", startVideoExport);
+  cancelVideoButton.addEventListener("click", () => {
+    cancelVideoButton.disabled = true;
+    document.title = "LightBurn Addons · Cancel video export";
+  });
   get("front").addEventListener("click", () => setCamera(0, levelPitch));
   get("back").addEventListener("click", () => setCamera(180, levelPitch));
   canvas.addEventListener("pointerdown", event => {
@@ -680,6 +889,8 @@
   canvas.addEventListener("webglcontextlost", event => {
     event.preventDefault();
     draw = null;
+    frameAnnounced = false;
+    refreshExportControls();
     status.textContent = tr("Restoring the 3D preview…", "Recuperando la vista 3D…");
   });
   canvas.addEventListener("webglcontextrestored", startRenderer);

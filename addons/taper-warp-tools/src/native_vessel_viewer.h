@@ -1,5 +1,6 @@
 #pragma once
 #include "vessel_viewer.h"
+#include "native_vessel_export.h"
 #include <objbase.h>
 #include <chrono>
 #include <iterator>
@@ -89,12 +90,16 @@ class NativeVesselPreview {
  using ScriptResult = std::function<void(const QVariant&)>;
  using RunScript = void(*)(void*,const void*,const ScriptResult&);
  const Session& source;
+ NativeSettings& settings;
  std::unique_ptr<VesselPreviewFile> snapshot;
+ std::shared_ptr<NativeVesselExport> pngExport;
  void *message=nullptr,*view=nullptr,*page=nullptr;
  RunScript runScript=nullptr;
  bool english=false,loaded=false,frameReady=false,valid=false,closing=false,showingView=false;
  std::string pending,sent,failure,messageText;
  const char* tr(const char* es,const char* en) const {return english?en:es;}
+ static constexpr std::string_view colorTitle="LightBurn Addons · Vessel color ";
+ static constexpr std::string_view studioTitle="LightBurn Addons · Vessel studio ";
 
  void revealView(bool visible) {
   if(showingView==visible)return;
@@ -145,6 +150,31 @@ class NativeVesselPreview {
     publish();
    } else if(title=="LightBurn Addons · 3D failed") {
     fail("The 3D preview could not render the vessel.");
+   } else if(title=="LightBurn Addons · Cancel video export") {
+    if(pngExport)pngExport->cancelVideo();
+   } else if(title=="LightBurn Addons · Export preview"||title=="LightBurn Addons · Export multiple previews"||
+             title=="LightBurn Addons · Export 360 video") {
+    using Kind=NativeVesselExport::Kind;
+    const auto kind=title=="LightBurn Addons · Export 360 video"?Kind::video:
+      title=="LightBurn Addons · Export multiple previews"?Kind::multiple:Kind::preview;
+    if(auto activeExport=pngExport;activeExport&&loaded)activeExport->begin(kind);
+   } else if(title.compare(0,colorTitle.size(),colorTitle)==0) {
+    const auto color=title.substr(colorTitle.size());
+    if(dtw::validVesselColor(color)) {
+     settings.setTextValue(settings.prefix+"previewVesselColor",color);
+     if(!settings.sync())log("Could not save the 3D vessel color.");
+    }
+   } else if(title.compare(0,studioTitle.size(),studioTitle)==0) {
+    const auto separator=title.find(':',studioTitle.size());
+    if(separator!=std::string::npos) {
+     const auto scene=title.substr(studioTitle.size(),separator-studioTitle.size());
+     const auto vignette=title.substr(separator+1);
+     if(dtw::validStudioScene(scene)&&(vignette=="0"||vignette=="1")) {
+      settings.setTextValue(settings.prefix+"previewStudioScene",scene);
+      settings.setTextValue(settings.prefix+"previewStudioVignette",vignette);
+      if(!settings.sync())log("Could not save the 3D vessel studio.");
+     }
+    }
    }
   });
  }
@@ -157,19 +187,25 @@ class NativeVesselPreview {
   runScript=qt<RunScript>(L"Qt6WebEngineCore.dll","?runJavaScript@QWebEnginePage@@QEAAXAEBVQString@@AEBV?$function@$$A6AXAEBVQVariant@@@Z@std@@@Z");
   const auto assets=home/L"viewer";
   const auto html=readViewerAsset(assets/L"vessel-viewer.html");
-  const auto renderer=readViewerAsset(assets/L"vessel-viewer.js");
+  const auto renderer=readViewerAsset(assets/L"vessel-studio-radiance.js")+"\n"+
+                      readViewerAsset(assets/L"vessel-studio.js")+"\n"+
+                      readViewerAsset(assets/L"vessel-viewer.js");
   const auto optionalModels=assets/L"taper-warp-models.js";
   const auto models=fs::exists(optionalModels)?readViewerAsset(optionalModels):std::string{};
+  page=getPage(view);
+  if(!page)throw std::runtime_error("Qt WebEngine did not create a preview page.");
+  pngExport=std::make_shared<NativeVesselExport>(page,view,runScript,source.single,english);
   snapshot=std::make_unique<VesselPreviewFile>();
   {
    std::ofstream file(snapshot->path,std::ios::binary);
    file.exceptions(std::ios::badbit|std::ios::failbit);
    dtw::writeVesselPreviewPage(file,html,renderer,models,p,source.single,english,compensate,
-                              source.previewPaths,vesselPathStyles(source));
+                              source.previewPaths,vesselPathStyles(source),
+                              settings.text(settings.prefix+"previewVesselColor"),true,
+                              settings.text(settings.prefix+"previewStudioScene"),
+                              settings.text(settings.prefix+"previewStudioVignette")!="0");
    file.close();
   }
-  page=getPage(view);
-  if(!page)throw std::runtime_error("Qt WebEngine did not create a preview page.");
   const NativeString file(snapshot->path.u8string());
   alignas(16) byte url[32]{};
   fromLocalFile(url,&file);
@@ -179,7 +215,7 @@ class NativeVesselPreview {
  }
 
 public:
- explicit NativeVesselPreview(const Session& s):source(s){}
+ NativeVesselPreview(const Session& s,NativeSettings& preferences):source(s),settings(preferences){}
  void mount(void* parent,bool useEnglish) {
   english=useEnglish;
   const auto layout=qt<void*(*)(void*,void*)>(L"Qt6Widgets.dll","??0QStackedLayout@@QEAA@PEAVQWidget@@@Z")(allocate(0x100),parent);
@@ -216,5 +252,5 @@ public:
    publish();
   } catch(const std::exception& e) {fail(e.what());}
  }
- void shutdown() {closing=true;}
+ void shutdown() {closing=true;if(pngExport)pngExport->close();}
 };

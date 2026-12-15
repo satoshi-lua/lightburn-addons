@@ -10,8 +10,10 @@ pushd "build" || goto :failed
 if not exist "viewer\" mkdir "viewer" || goto :build_failed
 copy /y "..\viewer\vessel-viewer.html" "viewer\" >nul || goto :build_failed
 copy /y "..\viewer\vessel-viewer.js" "viewer\" >nul || goto :build_failed
+copy /y "..\viewer\vessel-studio.js" "viewer\" >nul || goto :build_failed
+copy /y "..\viewer\vessel-studio-radiance.js" "viewer\" >nul || goto :build_failed
 
-cl /nologo /std:c++17 /utf-8 /EHsc /O2 /MT /LD "..\src\native_bridge.cpp" /link /OUT:native_bridge_v0711.dll user32.lib || goto :build_failed
+cl /nologo /std:c++17 /utf-8 /EHsc /O2 /MT /LD "..\src\native_bridge.cpp" /link /OUT:native_bridge_v0715.dll user32.lib || goto :build_failed
 cl /nologo /std:c++17 /utf-8 /EHsc /O2 /MT "..\src\launcher.cpp" /link /SUBSYSTEM:WINDOWS /OUT:TaperWarpTools.exe user32.lib || goto :build_failed
 
 cl /nologo /std:c++17 /utf-8 /EHsc /MT "..\tests\test_compensation.cpp" || goto :build_failed
