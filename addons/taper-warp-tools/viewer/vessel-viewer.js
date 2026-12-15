@@ -8,6 +8,8 @@
   const wrapAngle = degrees => ((degrees + 180) % 360 + 360) % 360 - 180;
   const tool = input.single ? "Taper Warp v2" : "Dual Taper Warp";
   const model = window.taperWarpModels?.[input.single ? "single" : "dual"];
+  const pieces = input.single ? { lid: 3.5, ring: 10, base: 13.5 } : { lid: 14, ring: 9.6, base: 20 };
+  const dualReference = { height: 108, upper: 61, lower: 24, bottom: 70, curve: .49 };
   const azimuth = get("angle"), canvas = get("vessel"), status = get("status");
   const seam = get("seam"), showCompensation = get("show-compensation");
   showCompensation.checked = input.compensate !== false;
@@ -42,32 +44,41 @@
     return 1 + input.strength * (input.top / diameterAt(y) - 1);
   }
 
-  // Installations without the optional reference meshes still have a scaled vessel.
+  function vesselScale(fullHeight) {
+    return Math.max(176, fullHeight * 1.04, input.top, input.bottom);
+  }
+
   function measurementMesh() {
     const positions = [], faces = [], parts = [];
     const sides = 112, levels = 56;
-    const size = Math.max(input.top, input.bottom, input.height);
-    const radius = y => diameterAt(y) / 2;
+    const { height, top, bottom } = input;
+    const firstY = -pieces.ring - pieces.lid, lastY = height + pieces.base;
+    const center = (firstY + lastY) / 2, size = vesselScale(lastY - firstY);
+    const crown = top / 2, foot = bottom / 2;
+    const endOfShoulder = Math.min(8, height * .2);
+    const crest = Math.min(.04, endOfShoulder / 4);
+    function radius(y) {
+      const taper = diameterAt(y) / 2;
+      if (!input.single || y >= endOfShoulder) return taper;
+      if (y <= crest) return crown + shoulderOverhang * y / crest;
+      return blend(crown + shoulderOverhang, taper, (y - crest) / (endOfShoulder - crest));
+    }
     const series = (from, to, segments) =>
       Array.from({ length: segments + 1 }, (_, index) => from + (to - from) * index / segments);
-    const wall = Math.min(2.1, Math.min(input.top, input.bottom) / 12);
-    const rim = Math.min(1.4, .02 * input.height);
-    const well = .7 * input.height;
-    const pack = value => Math.round(clamp(value, -1, 1) * 32767);
-    const radial = (y, angle, sign) => {
-      const low = Math.max(0, y - .02), high = Math.min(input.height, y + .02);
-      const slope = (radius(high) - radius(low)) / (high - low);
-      const length = Math.hypot(1, slope);
-      return [sign * Math.sin(angle) / length, sign * slope / length, sign * Math.cos(angle) / length];
-    };
-    function strip(rings, material, normal) {
+    function strip(rings, material, capNormal = 0) {
       const first = faces.length, vertex = positions.length / 8;
-      for (const [y, r] of rings) {
+      for (let j = 0; j < rings.length; j++) {
+        const [y, r] = rings[j];
+        const [low, inner] = rings[Math.max(0, j - 1)], [high, outer] = rings[Math.min(rings.length - 1, j + 1)];
+        const slope = capNormal ? 0 : (outer - inner) / (high - low);
+        const normal = 1 / Math.hypot(1, slope);
         for (let i = 0; i <= sides; i++) {
           const angle = 2 * Math.PI * i / sides;
+          const x = Math.sin(angle), z = Math.cos(angle);
           positions.push(...[
-            r * Math.sin(angle) / size, (input.height / 2 - y) / size, r * Math.cos(angle) / size,
-            ...normal(y, angle), (i / sides - .5) / 2, (y / input.height - .5) / 2
+            r * x / size, (center - y) / size, r * z / size,
+            capNormal ? 0 : x * normal, capNormal || slope * normal, capNormal ? 0 : z * normal,
+            (i / sides - .5) / 2, (y / height - .5) / 2
           ].map(pack));
         }
       }
@@ -79,21 +90,240 @@
       }
       parts.push([first, faces.length - first, material]);
     }
-    const levelsAt = series(rim, input.height, levels);
-    if (!input.single) {
-      for (const split of [input.upper, input.height - input.lower]) {
-        if (split > rim && split < input.height && !levelsAt.includes(split)) levelsAt.push(split);
-      }
-      levelsAt.sort((a, b) => a - b);
-    }
-    strip(levelsAt.map(y => [y, radius(y)]), 0, (y, angle) => radial(y, angle, 1));
-    strip([[0, radius(0)], [rim, radius(rim)]], 1, (y, angle) => radial(y, angle, 1));
-    strip([[0, radius(0) - wall], [0, radius(0)]], 1, () => [0, 1, 0]);
-    strip(series(0, well, 24).map(y => [y, radius(y) - wall]), 2, (y, angle) => radial(y, angle, -1));
-    strip([[well, 0], [well, radius(well) - wall]], 2, () => [0, 1, 0]);
-    strip([[input.height, 0], [input.height, radius(input.height)]], 3, () => [0, -1, 0]);
+    const joins = input.single ? [crest, endOfShoulder] : [input.upper, height - input.lower];
+    const rows = Array.from(new Set([...series(0, height, levels), ...joins])).sort((a, b) => a - b);
+    strip(rows.map(y => [y, radius(y)]), 0);
+    strip([[-pieces.ring, crown], [0, crown]], 1);
+    const lip = Math.min(.8, crown / 12);
+    strip([[firstY, crown - lip], [firstY + pieces.lid * .24, crown], [-pieces.ring, crown]], 4);
+    strip([[firstY, 0], [firstY, crown - lip]], 4, 1);
+    const baseRadius = input.single ? foot : Math.max(foot - .25, foot * .9);
+    const bevel = Math.min(1.4, baseRadius / 8);
+    strip([[height, foot], [height + pieces.base * .15, baseRadius],
+      [lastY - pieces.base * .15, baseRadius], [lastY, baseRadius - bevel]], 1);
+    strip([[lastY, baseRadius - bevel], [lastY, 0]], 1, -1);
     return { vertices: new Int16Array(positions), indices: new Uint16Array(faces), parts };
   }
+
+  const unit = 32767;
+  const blend = (first, last, t) => first + (last - first) * t;
+  const pack = value => Math.round(clamp(value, -1, 1) * unit);
+  const collarLipDepth = .15;
+  const shoulderOverhang = .1;
+
+  function decodeReference(model) {
+    const bytes = text => Uint8Array.from(atob(text), char => char.charCodeAt(0));
+    const vertices = new Int16Array(bytes(model.vertices).buffer);
+    const indices = new Uint16Array(bytes(model.indices).buffer);
+    const countVertices = vertices.length / 8;
+    if (!Number.isInteger(countVertices) || countVertices < 3 ||
+        (!input.single && countVertices + 127 * 97 > 65536) || indices.some(index => index >= countVertices) ||
+        !model.parts.every(([start, count]) => Number.isInteger(start) && start >= 0 &&
+          Number.isInteger(count) && count > 0 && start + count <= indices.length)) {
+      throw new Error("Invalid reference mesh");
+    }
+    const [start, count] = model.parts.find(part => part[2] === 0);
+    const outer = new Map();
+    for (let face = start; face < start + count; face++) {
+      const vertex = indices[face] * 8;
+      const height = vertices[vertex + 1];
+      const radius = Math.hypot(vertices[vertex], vertices[vertex + 2]);
+      outer.set(height, Math.max(outer.get(height) ?? 0, radius));
+    }
+    const outline = Array.from(outer).sort((a, b) => b[0] - a[0]);
+    if (outline.length < 2) throw new Error("Reference mesh has no paintable body");
+    const crown = outline[0][0];
+    const height = input.single ? 143 : dualReference.height;
+    const factor = height / (crown - outline.at(-1)[0]);
+    const toY = word => (crown - word) * factor;
+    const rings = outline.map(([y, radius]) => [toY(y), radius * factor]);
+    let first = Infinity, last = -Infinity;
+    for (let i = 1; i < vertices.length; i += 8) {
+      const y = toY(vertices[i]);
+      first = Math.min(first, y);
+      last = Math.max(last, y);
+    }
+    let ringTop = 0, collarLipRadius = 0;
+    const trim = new Uint8Array(vertices.length / 8);
+    const trimRadius = [0, 0, 0];
+    if (input.single) {
+      for (const [start, count, material] of model.parts) {
+        const piece = material === 1 ? 1 : material === 4 ? 2 : 0;
+        if (!piece) continue;
+        for (let face = start; face < start + count; face++) {
+          const index = indices[face], at = index * 8;
+          const y = toY(vertices[at + 1]);
+          if (y > 0) continue;
+          const radius = factor * Math.hypot(vertices[at], vertices[at + 2]);
+          trim[index] = piece;
+          trimRadius[piece] = Math.max(trimRadius[piece], radius);
+          if (piece === 1) {
+            ringTop = Math.min(ringTop, y);
+            if (y >= -collarLipDepth) collarLipRadius = Math.max(collarLipRadius, radius);
+          }
+        }
+      }
+    }
+    if ((input.single && ringTop >= 0) || rings[0][1] <= 0 || rings.at(-1)[1] <= 0 ||
+        (!input.single && rings[0][1] <= rings.at(-1)[1])) throw new Error("Invalid reference vessel dimensions");
+    return { vertices, indices, parts: model.parts, rings, height, factor, toY, first, last,
+      ringTop, trim, trimRadius, collarLipRadius };
+  }
+
+  function radiusAt(rings, y) {
+    const end = rings.findIndex(ring => ring[0] >= y);
+    if (end === 0) return rings[0][1];
+    if (end < 0) return rings.at(-1)[1];
+    const [y0, r0] = rings[end - 1], [y1, r1] = rings[end];
+    return blend(r0, r1, (y - y0) / (y1 - y0));
+  }
+
+  function shapeMapping(reference) {
+    const { height, top, bottom, upper, lower, curve } = input;
+    const refHeight = reference.height;
+    const topRadius = reference.rings[0][1], bottomRadius = reference.rings.at(-1)[1];
+    if (input.single) {
+      function outputY(y) {
+        if (y < reference.ringTop) {
+          const fraction = (y - reference.first) / (reference.ringTop - reference.first);
+          return blend(-pieces.ring - pieces.lid, -pieces.ring, fraction);
+        }
+        if (y <= 0) return y * pieces.ring / -reference.ringTop;
+        if (y <= refHeight) return y * height / refHeight;
+        return height + pieces.base * (y - refHeight) / (reference.last - refHeight);
+      }
+      function radialScale(y) {
+        const fullScale = blend(top / (2 * topRadius), bottom / (2 * bottomRadius), clamp(y / refHeight, 0, 1));
+        const distance = outputY(y);
+        const end = Math.min(height * .2, 22);
+        if (distance <= 0 || distance >= end) return fullScale;
+        const t = clamp((distance - 8) / (end - 8), 0, 1);
+        const currentRadius = radiusAt(reference.rings, y);
+        const limited = Math.min(fullScale, (top / 2 + shoulderOverhang) / currentRadius);
+        return blend(limited, fullScale, t * t * (3 - 2 * t));
+      }
+      return { outputY, radialScale };
+    }
+
+    const baseline = dualReference;
+    const refStart = baseline.upper, refEnd = refHeight - baseline.lower;
+    const transition = height - upper - lower;
+    function outputY(y) {
+      if (y <= 0) return y;
+      if (y <= refStart) return upper * y / refStart;
+      if (y <= refEnd) return upper + transition * (y - refStart) / (refEnd - refStart);
+      if (y <= refHeight) return height - lower + lower * (y - refEnd) / (refHeight - refEnd);
+      return y + height - refHeight;
+    }
+    function outerRadius(y) {
+      const t = clamp((y - upper) / transition, 0, 1);
+      const refY = blend(refStart, refEnd, t);
+      const fromScan = clamp((topRadius - radiusAt(reference.rings, refY)) / (topRadius - bottomRadius), 0, 1);
+      const smooth = t ** 3 * (t * (6 * t - 15) + 10);
+      const calibration = baseline.curve;
+      const progress = curve <= calibration ? blend(t, fromScan, curve / calibration)
+        : blend(fromScan, smooth, (curve - calibration) / (1 - calibration));
+      return blend(top / 2, bottom / 2, progress);
+    }
+    function radialScale(y) {
+      if (y <= 0) return top / (2 * topRadius);
+      if (y > refHeight) return (bottom - .5) / (baseline.bottom - .5);
+      return outerRadius(outputY(y)) / radiusAt(reference.rings, y);
+    }
+    return { outputY, radialScale, outerRadius };
+  }
+
+  function calibratedMesh(reference) {
+    const { outputY, radialScale, outerRadius } = shapeMapping(reference);
+    const first = outputY(reference.first), last = outputY(reference.last);
+    const center = (first + last) / 2;
+    const scale = vesselScale(last - first);
+    const vertices = [];
+    const indices = Array.from(reference.indices);
+    const parts = reference.parts.slice();
+    const transforms = new Map();
+    const step = .007;
+    const referenceTop = reference.rings[0][1];
+    const shoulder = referenceTop * .94;
+    const compressionFor = radius => radius > referenceTop
+      ? 1 / (referenceTop - shoulder) - 1 / (radius - shoulder) : 0;
+    const trimCompression = reference.trimRadius.map(compressionFor);
+    const lipCompression = compressionFor(reference.collarLipRadius);
+
+    for (let i = 0; i < reference.vertices.length; i += 8) {
+      const v = reference.vertices;
+      let x = v[i] * reference.factor, z = v[i + 2] * reference.factor;
+      let sourceX = v[i + 3], sourceZ = v[i + 5];
+      const oldY = reference.toY(v[i + 1]);
+      const trim = input.single ? reference.trim[i / 8] : 0;
+      const lipBlend = trim === 1 ? clamp((oldY + .85) / (.85 - collarLipDepth), 0, 1) : 0;
+      const compression = blend(trimCompression[trim], lipCompression, lipBlend);
+      if (compression) {
+        const radius = Math.hypot(x, z);
+        if (radius > shoulder) {
+          // Fit the outside edge to the common diameter while preserving the inset and its details.
+          const offset = radius - shoulder;
+          const denominator = 1 + compression * offset;
+          const angularScale = Math.min(referenceTop, shoulder + offset / denominator) / radius;
+          const dx = x / radius, dz = z / radius;
+          const radialNormal = (sourceX * dx + sourceZ * dz) * denominator ** 2;
+          const angularNormal = (sourceZ * dx - sourceX * dz) / angularScale;
+          sourceX = radialNormal * dx - angularNormal * dz;
+          sourceZ = radialNormal * dz + angularNormal * dx;
+          x *= angularScale;
+          z *= angularScale;
+        }
+      }
+      if (!transforms.has(oldY)) {
+        const y = outputY(oldY);
+        const radial = radialScale(oldY);
+        const radialSlope = (radialScale(oldY + step) - radialScale(oldY - step)) / (2 * step);
+        const vertical = Math.max(.025, (outputY(oldY + step) - outputY(oldY - step)) / (2 * step));
+        transforms.set(oldY, { y, radial, radialSlope, vertical });
+      }
+      const { y, radial, radialSlope, vertical } = transforms.get(oldY);
+      // Inverse transpose of the axis/radius mapping keeps the original molded details lit correctly.
+      const nx = sourceX / radial;
+      const nz = sourceZ / radial;
+      const ny = (v[i + 4] + radialSlope * (x * nx + z * nz)) / vertical;
+      const magnitude = Math.hypot(nx, ny, nz) || 1;
+      vertices.push(pack(x * radial / scale), pack((center - y) / scale), pack(z * radial / scale),
+        pack(nx / magnitude), pack(ny / magnitude), pack(nz / magnitude), v[i + 6],
+        pack((y / input.height - .5) / 2));
+    }
+
+    // Resample only the painted Dual surface so either join can move independently.
+    // Its reference radius curve comes from the original mesh. The lid, steel and interior keep their original faces.
+    if (outerRadius) {
+      const sides = 96;
+      const seams = [0, input.upper, input.height - input.lower, input.height];
+      const rows = [0];
+      for (let section = 1; section < seams.length; section++) {
+        if (seams[section] <= seams[section - 1]) continue;
+        for (let j = 1; j <= 42; j++) rows.push(blend(seams[section - 1], seams[section], j / 42));
+      }
+      const vertex = vertices.length / 8, firstFace = indices.length;
+      for (let row = 0; row < rows.length; row++) {
+        const y = rows[row], radius = outerRadius(y);
+        const slope = (outerRadius(y + .15) - outerRadius(y - .15)) / .3;
+        const normal = 1 / Math.hypot(1, slope);
+        for (let side = 0; side <= sides; side++) {
+          const fraction = side / sides, theta = 2 * Math.PI * fraction;
+          const x = Math.sin(theta), z = Math.cos(theta);
+          vertices.push(pack(radius * x / scale), pack((center - y) / scale), pack(radius * z / scale),
+            pack(x * normal), pack(slope * normal), pack(z * normal), pack((fraction - .5) / 2),
+            pack((y / input.height - .5) / 2));
+          if (row > 0 && side < sides) {
+            const a = vertex + (row - 1) * (sides + 1) + side, b = a + sides + 1;
+            indices.push(a, b, a + 1, a + 1, b, b + 1);
+          }
+        }
+      }
+      parts[parts.findIndex(part => part[2] === 0)] = [firstFace, indices.length - firstFace, 0];
+    }
+    return { vertices: new Int16Array(vertices), indices: new Uint16Array(indices), parts };
+  }
+
 
   function paintArtwork(textureCanvas, compensated) {
     const { width, height } = textureCanvas;
@@ -213,7 +443,7 @@
     "  vec3 steel = satinSteel(highlight,softLight,reflected,0.09*edge);",
     "  vec3 color;",
     "  if (uMaterial == 0) {",
-    "    vec3 coat = uDual ? vec3(0.047,0.049,0.052) : vec3(0.15,0.17,0.20);",
+    "    vec3 coat = vec3(0.047,0.049,0.052);",
     "    float lightLevel = 0.65 + 0.44*diffuse + 0.23*bounce;",
     "    float seamShade = 0.87 + 0.13*smoothstep(0.0,0.055,min(vUv.y,1.0-vUv.y));",
     "    vec3 painted = seamShade * (coat*lightLevel + vec3(0.69,0.84,0.93)*(0.024*highlight + 0.089*softLight + 0.093*edge));",
@@ -283,7 +513,11 @@
       ["uRight", "uUp", "uEye", "uDistance", "uAspect", "uArtwork", "uSeam", "uDual", "uMaterial"]
         .map(name => [name, gl.getUniformLocation(program, name)])
     );
-    const bytes = data => typeof data === "string" ? Uint8Array.from(atob(data), char => char.charCodeAt(0)) : data;
+    let reference;
+    if (model) {
+      try { reference = decodeReference(model); }
+      catch (error) { console.warn("3D reference mesh:", error); }
+    }
     const vertices = gl.createBuffer(), indices = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, vertices);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indices);
@@ -317,14 +551,13 @@
       gl.viewport(0, 0, width, height);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-      const nextMeshKey = model ? "reference" :
-        [input.top, input.bottom, input.height, input.upper, input.lower, input.curve].join(",");
+      const nextMeshKey = [input.top, input.bottom, input.height, input.upper, input.lower, input.curve].join(",");
       if (meshKey !== nextMeshKey) {
-        mesh = model ?? measurementMesh();
-        const ground = meshWithShadow(bytes(mesh.vertices));
+        mesh = reference ? calibratedMesh(reference) : measurementMesh();
+        const ground = meshWithShadow(mesh.vertices);
         shadowStart = ground.shadowStart;
         gl.bufferData(gl.ARRAY_BUFFER, ground.combined, gl.STATIC_DRAW);
-        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, bytes(mesh.indices), gl.STATIC_DRAW);
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.indices, gl.STATIC_DRAW);
         meshKey = nextMeshKey;
       }
 

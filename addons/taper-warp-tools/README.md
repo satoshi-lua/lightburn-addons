@@ -17,7 +17,9 @@ To place a design at a saved position without warping it, clear **Apply compensa
 
 Both warp dialogs open with a **3D** preview of the selected vectors on the vessel. Geometry, design position, and compensation update in place while the camera stays at its current angle and zoom. Switch to **2D** to check the flat design and dimensions. Line layers show strokes, and Fill and Offset Fill layers show solid areas with holes preserved within each layer. Drag to orbit, scroll to zoom, or toggle **Show compensation** to compare the results before clicking **Apply**.
 
-The dialog keeps its layout while the 3D preview loads. The loading message clears when the vessel's first frame is drawn. If the artwork exceeds the engraving height, the preview reports the size issue. The included viewer builds the vessel from the panel measurements.
+The dialog keeps its layout while the 3D preview loads. The loading message clears when the vessel's first frame is drawn. If the artwork exceeds the engraving height, the preview reports the size issue.
+
+The 3D vessel follows the panel measurements, including when using the optional reference meshes. The lid, metal ring, and base sit outside the engraving area. The Taper Warp v2 model adds a 3.5 mm lid, a 10 mm ring, and a 13.5 mm base. The lid and ring use the upper diameter, with a 0.1 mm shoulder overhang on each side of the body. Dual Taper Warp uses a 14 mm lid, a 9.6 mm ring, and a 20 mm base.
 
 Each tool can save its own geometry profiles. Both tools share engraving-position profiles, which capture the center of the current selection and the chosen placement rotation. Enable **Place at saved position** to rotate the warped result by the chosen angle and center it at that position. One **Undo** reverses the warp, rotation, and placement.
 
