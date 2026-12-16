@@ -1,5 +1,8 @@
 #pragma once
 #include "preview_svg.h"
+#include <array>
+#include <limits>
+#include <optional>
 #include <ostream>
 #include <string_view>
 
@@ -21,14 +24,41 @@ struct VesselPathStyle {
  bool stroke = true;
 };
 
-inline std::string vesselPreviewParameters(const Parameters& p, bool compensate) {
+struct VesselDesign {
+ size_t start,end;
+ double center,top,width,height;
+};
+
+inline std::optional<std::array<VesselDesign,2>> splitVesselDesigns(const std::vector<PreviewPath>& paths,size_t split) {
+ if(!split||split>=paths.size())return {};
+ std::array<VesselDesign,2> designs{};
+ size_t serialized=0;
+ for(size_t face=0;face<designs.size();++face) {
+  auto& design=designs[face];
+  design.start=serialized;
+  double left=std::numeric_limits<double>::infinity(),top=left,right=-left,bottom=-left;
+  const size_t begin=face?split:0,end=face?paths.size():split;
+  for(size_t i=begin;i<end;++i) {
+   if(!paths[i].empty())++serialized;
+   for(const auto& point:paths[i]) {
+    left=std::min(left,point.x);right=std::max(right,point.x);
+    top=std::min(top,point.y);bottom=std::max(bottom,point.y);
+   }
+  }
+  if(!(right-left>=.0001&&bottom-top>=.0001))return {};
+  design={design.start,serialized,(left+right)/2,top,right-left,bottom-top};
+ }
+ return designs;
+}
+
+inline std::string vesselPreviewParameters(const Parameters& p, bool compensate, bool pair=false) {
  std::ostringstream out;
  out.imbue(std::locale::classic());
  out << std::setprecision(17)
      << "{compensate:" << (compensate ? "true" : "false")
      << ",top:" << p.top << ",bottom:" << p.bottom << ",height:" << p.height
      << ",upper:" << p.upper << ",lower:" << p.lower << ",curve:" << p.curve
-     << ",offset:" << p.offset << ",strength:" << p.strength << '}';
+     << ",offset:" << p.offset << ",strength:" << p.strength << ",pair:" << (pair?"true":"false") << '}';
  return out.str();
 }
 
@@ -67,7 +97,9 @@ inline void writeVesselPreviewPage(std::ostream& out, std::string_view page, std
                                    std::string_view models, const Parameters& p, bool single, bool english, bool compensate,
                                    const std::vector<PreviewPath>& paths, const std::vector<VesselPathStyle>& styles,
                                    std::string_view color=defaultVesselColor, bool exportAvailable=false,
-                                   std::string_view scene="mist", bool vignette=true) {
+                                   std::string_view scene="mist", bool vignette=true,
+                                   const std::optional<std::array<VesselDesign,2>>& designs={}, bool pair=false,
+                                   double unitScale=1.) {
  constexpr std::string_view marker = "<!-- VESSEL_VIEWER_SCRIPTS -->";
  const auto insertAt = page.find(marker);
  if (insertAt == std::string_view::npos) throw std::runtime_error("The 3D viewer page is incomplete.");
@@ -76,7 +108,20 @@ inline void writeVesselPreviewPage(std::ostream& out, std::string_view page, std
  out << "\nwindow.taperWarpPreview.color=\"" << (validVesselColor(color)?color:defaultVesselColor) << "\";"
      << "\nwindow.taperWarpPreview.exportAvailable=" << (exportAvailable?"true":"false") << ';'
      << "\nwindow.taperWarpPreview.scene=\"" << (validStudioScene(scene)?scene:"mist") << "\";"
-     << "\nwindow.taperWarpPreview.vignette=" << (vignette?"true":"false") << ';';
+     << "\nwindow.taperWarpPreview.vignette=" << (vignette?"true":"false") << ';'
+     << "\nwindow.taperWarpPreview.pair=" << (pair?"true":"false") << ';'
+     << "\nwindow.taperWarpPreview.unitScale=" << unitScale << ';';
+ if(designs) {
+  out << "\nwindow.taperWarpPreview.designs=[";
+  bool first=true;
+  for(const auto& design:*designs) {
+   if(!first)out << ',';
+   first=false;
+   out << "{start:" << design.start << ",end:" << design.end << ",center:" << design.center
+       << ",top:" << design.top << ",width:" << design.width << ",height:" << design.height << '}';
+  }
+  out << "];";
+ }
  out << "\n</script>\n<script>\n" << models << "\n" << renderer << "\n</script>\n"
      << page.substr(insertAt + marker.size());
 }

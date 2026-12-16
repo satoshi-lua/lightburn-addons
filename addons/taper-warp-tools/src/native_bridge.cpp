@@ -91,12 +91,14 @@ static bool supported(void* shape,int depth=0) {
  return true;
 }
 #include "native_warp_groups.h"
+#include "vessel_viewer.h"
 struct Session {
  List originals,paths;
  bool applied=false,flip=false,single=false;
  double minx=0,miny=0,maxx=0,maxy=0;
  std::vector<WarpShape> shapes;
  std::vector<dtw::PreviewPath> previewPaths;
+ std::optional<std::array<dtw::VesselDesign,2>> vesselDesigns;
  ~Session() {
   for(int64_t i=0;i<paths.size;i++) deleteShape(paths.data[i]);
   releaseList(paths);releaseList(originals);
@@ -260,6 +262,10 @@ static void prepareSession(Session& s) {
   s.previewPaths.push_back(std::move(points));
   qt<void(*)(void*)>(L"Qt6Gui.dll","??1QPainterPath@@QEAA@XZ")(painterPath);
  }
+ if(s.shapes.size()==2&&s.originals.data[0]!=s.originals.data[1]&&
+    !hasSelectedDescendant(s.originals.data[0],{s.originals.data[1]})&&
+    !hasSelectedDescendant(s.originals.data[1],{s.originals.data[0]}))
+  s.vesselDesigns=dtw::splitVesselDesigns(s.previewPaths,static_cast<size_t>(s.shapes[0].endPath));
 }
 #include "native_dialog.h"
 #include "../../telegram-notifications/src/native_telegram.h"

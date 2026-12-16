@@ -96,6 +96,7 @@ class NativeVesselPreview {
  void *message=nullptr,*view=nullptr,*page=nullptr;
  RunScript runScript=nullptr;
  bool english=false,loaded=false,frameReady=false,valid=false,closing=false,showingView=false;
+ double unitScale=1.;
  std::string pending,sent,failure,messageText;
  const char* tr(const char* es,const char* en) const {return english?en:es;}
  static constexpr std::string_view colorTitle="LightBurn Addons · Vessel color ";
@@ -153,10 +154,11 @@ class NativeVesselPreview {
    } else if(title=="LightBurn Addons · Cancel video export") {
     if(pngExport)pngExport->cancelVideo();
    } else if(title=="LightBurn Addons · Export preview"||title=="LightBurn Addons · Export multiple previews"||
-             title=="LightBurn Addons · Export 360 video") {
+             title=="LightBurn Addons · Export both faces"||title=="LightBurn Addons · Export 360 video") {
     using Kind=NativeVesselExport::Kind;
     const auto kind=title=="LightBurn Addons · Export 360 video"?Kind::video:
-      title=="LightBurn Addons · Export multiple previews"?Kind::multiple:Kind::preview;
+      title=="LightBurn Addons · Export multiple previews"?Kind::multiple:
+      title=="LightBurn Addons · Export both faces"?Kind::faces:Kind::preview;
     if(auto activeExport=pngExport;activeExport&&loaded)activeExport->begin(kind);
    } else if(title.compare(0,colorTitle.size(),colorTitle)==0) {
     const auto color=title.substr(colorTitle.size());
@@ -179,7 +181,7 @@ class NativeVesselPreview {
   });
  }
 
- void start(const Params& p,bool compensate) {
+ void start(const Params& p,bool compensate,bool pair) {
   const auto getPage=qt<void*(*)(void*)>(L"Qt6WebEngineWidgets.dll","?page@QWebEngineView@@QEBAPEAVQWebEnginePage@@XZ");
   const auto load=qt<void(*)(void*,const void*)>(L"Qt6WebEngineWidgets.dll","?load@QWebEngineView@@QEAAXAEBVQUrl@@@Z");
   const auto fromLocalFile=qt<void*(*)(void*,const void*)>(L"Qt6Core.dll","?fromLocalFile@QUrl@@SA?AV1@AEBVQString@@@Z");
@@ -203,7 +205,8 @@ class NativeVesselPreview {
                               source.previewPaths,vesselPathStyles(source),
                               settings.text(settings.prefix+"previewVesselColor"),true,
                               settings.text(settings.prefix+"previewStudioScene"),
-                              settings.text(settings.prefix+"previewStudioVignette")!="0");
+                              settings.text(settings.prefix+"previewStudioVignette")!="0",
+                              source.vesselDesigns,pair,unitScale);
    file.close();
   }
   const NativeString file(snapshot->path.u8string());
@@ -216,8 +219,9 @@ class NativeVesselPreview {
 
 public:
  NativeVesselPreview(const Session& s,NativeSettings& preferences):source(s),settings(preferences){}
- void mount(void* parent,bool useEnglish) {
+ void mount(void* parent,bool useEnglish,double displayScale) {
   english=useEnglish;
+  unitScale=displayScale;
   const auto layout=qt<void*(*)(void*,void*)>(L"Qt6Widgets.dll","??0QStackedLayout@@QEAA@PEAVQWidget@@@Z")(allocate(0x100),parent);
   // StackAll gives the WebEngine view its final geometry while the label covers it.
   qt<void(*)(void*,int)>(L"Qt6Widgets.dll","?setStackingMode@QStackedLayout@@QEAAXW4StackingMode@1@@Z")(layout,1);
@@ -242,13 +246,13 @@ public:
   valid=false;
   showMessage(text);
  }
- void update(const Params& p,bool compensate) {
+ void update(const Params& p,bool compensate,bool pair=false) {
   valid=true;
   try {
    if(!failure.empty()) {showMessage(failure);return;}
-   pending=dtw::vesselPreviewParameters(p,compensate);
+   pending=dtw::vesselPreviewParameters(p,compensate,pair);
    if(!frameReady||!loaded)showMessage(tr("Cargando vista 3D…","Loading 3D preview…"));
-   if(!snapshot)start(p,compensate);
+   if(!snapshot)start(p,compensate,pair);
    publish();
   } catch(const std::exception& e) {fail(e.what());}
  }
