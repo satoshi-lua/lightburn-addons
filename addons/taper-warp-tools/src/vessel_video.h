@@ -1,5 +1,6 @@
 #pragma once
 #include <windows.h>
+#include <codecapi.h>
 #include <mfapi.h>
 #include <mfidl.h>
 #include <mfreadwrite.h>
@@ -16,7 +17,7 @@
 
 class VesselVideo {
 public:
- static constexpr UINT32 width=720,height=960,frameRate=24,frameCount=frameRate*6;
+ static constexpr UINT32 width=1080,height=1440,frameRate=30,frameCount=frameRate*6;
 
 private:
  using MediaModule = std::unique_ptr<std::remove_pointer_t<HMODULE>,decltype(&FreeLibrary)>;
@@ -67,6 +68,7 @@ private:
  DWORD streamIndex=0;
  unsigned frames=0;
  static constexpr UINT32 stride=width*4;
+ static constexpr UINT32 targetBitRate=14000000;
  static constexpr LONGLONG ticksPerSecond=10000000;
 
  void setVideoType(IMFMediaType* type,const GUID& format) const {
@@ -86,7 +88,8 @@ public:
   Microsoft::WRL::ComPtr<IMFMediaType> input,output;
   check(media.createMediaType(output.GetAddressOf()),"Could not create the encoded media type");
   setVideoType(output.Get(),MFVideoFormat_H264);
-  check(output->SetUINT32(MF_MT_AVG_BITRATE,3000000),"Could not set target video bit rate");
+  check(output->SetUINT32(MF_MT_MPEG2_PROFILE,eAVEncH264VProfile_High),"Could not set H.264 High Profile");
+  check(output->SetUINT32(MF_MT_AVG_BITRATE,targetBitRate),"Could not set target video bit rate");
   check(writer->AddStream(output.Get(),&streamIndex),"Could not add the H.264 video stream");
   check(media.createMediaType(input.GetAddressOf()),"Could not create the source media type");
   setVideoType(input.Get(),MFVideoFormat_RGB32);
@@ -95,15 +98,15 @@ public:
   check(writer->BeginWriting(),"Could not start writing the MP4");
  }
 
- void append(std::string& jpeg) {
-  Microsoft::WRL::ComPtr<IWICStream> jpegStream;
+ void append(std::string& png) {
+  Microsoft::WRL::ComPtr<IWICStream> imageStream;
   Microsoft::WRL::ComPtr<IWICBitmapDecoder> decoder;
   Microsoft::WRL::ComPtr<IWICBitmapFrameDecode> frame;
   Microsoft::WRL::ComPtr<IWICFormatConverter> rgb;
-  check(images->CreateStream(jpegStream.GetAddressOf()),"Could not create the video image stream");
-  check(jpegStream->InitializeFromMemory(reinterpret_cast<BYTE*>(jpeg.data()),static_cast<DWORD>(jpeg.size())),
+  check(images->CreateStream(imageStream.GetAddressOf()),"Could not create the video image stream");
+  check(imageStream->InitializeFromMemory(reinterpret_cast<BYTE*>(png.data()),static_cast<DWORD>(png.size())),
         "Could not read a video frame");
-  check(images->CreateDecoderFromStream(jpegStream.Get(),nullptr,WICDecodeMetadataCacheOnLoad,decoder.GetAddressOf()),
+  check(images->CreateDecoderFromStream(imageStream.Get(),nullptr,WICDecodeMetadataCacheOnLoad,decoder.GetAddressOf()),
         "Could not decode a video frame");
   check(decoder->GetFrame(0,frame.GetAddressOf()),"Could not load a video frame");
   UINT frameWidth=0,frameHeight=0;

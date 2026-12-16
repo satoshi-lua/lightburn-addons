@@ -23,7 +23,7 @@ The dialog keeps its layout while the 3D preview loads. The loading message clea
 
 **Export preview** saves the current viewing angle as a PNG. **Export multiple previews** saves four PNGs at 0°, 90°, 180° and 270° in a new subfolder of the selected destination. Each PNG shows the current color and engraving, tightly cropped to the vessel on a transparent background.
 
-**Export 360° video** makes a silent six-second portrait MP4 (720 × 960) with one full turn from the front. It uses the selected scene and vignette, the vessel color, and preview compensation. Encoding uses Windows Media Foundation.
+**Export 360° video** makes a silent six-second portrait MP4 (1080 × 1440, 30 fps) with one full turn from the front. It uses the selected scene and vignette, the vessel color, and preview compensation. Windows Media Foundation encodes the lossless rendered frames to H.264 High Profile at a target of 14 Mbps.
 
 For **Front and back**, group each design separately and select both groups before opening either tool. The 3D viewer shows each design at its own height, centered at 0° and 180°. Use **Swap faces** to change the assignment, or **Align centers** to align their heights. **Export front and back** saves two transparent PNGs, and the video shows both faces in one turn. Two-face mode is for preview and export. Clear **Front and back** to treat both selected objects as one design in the standard warp workflow.
 

@@ -859,10 +859,10 @@
       } finally {
         draw();
       }
-      const prefix = "data:image/jpeg;base64,";
-      const jpeg = copy.toDataURL("image/jpeg", .94);
-      if (!jpeg.startsWith(prefix)) throw new Error("Could not encode the video frame.");
-      video.frame = jpeg.slice(prefix.length);
+      const prefix = "data:image/png;base64,";
+      const png = copy.toDataURL("image/png");
+      if (!png.startsWith(prefix)) throw new Error("Could not encode the video frame.");
+      video.frame = png.slice(prefix.length);
       video.index = index;
       videoProgress.value = index + 1;
       return String(video.frame.length);
