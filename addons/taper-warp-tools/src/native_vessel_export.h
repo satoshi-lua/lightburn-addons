@@ -1,4 +1,3 @@
-#pragma once
 #include <charconv>
 #include <commdlg.h>
 #include <objbase.h>
@@ -12,7 +11,7 @@ class QVariant;
 
 class NativeVesselExport : public std::enable_shared_from_this<NativeVesselExport> {
 public:
- enum class Kind { preview, multiple, video };
+ enum class Kind { preview, multiple, faces, video };
 
 private:
  using Result = std::function<void(const QVariant&)>;
@@ -33,6 +32,8 @@ private:
  std::string image;
 
  std::wstring stem() const {return single?L"taper-warp-v2":L"dual-taper-warp";}
+ bool pngFolder() const {return kind==Kind::multiple||kind==Kind::faces;}
+ size_t pngCount() const {return kind==Kind::faces?2:kind==Kind::multiple?angles.size():1;}
 
  fs::path chooseFile() const {
   wchar_t path[32768]{};
@@ -55,7 +56,8 @@ private:
  }
 
  fs::path chooseDirectory() const {
-  const NativeString caption(english?"Export multiple previews":"Exportar varias vistas"), initial("");
+  const NativeString caption(kind==Kind::faces?(english?"Export front and back":"Exportar frente y reverso"):
+                                              (english?"Export multiple previews":"Exportar varias vistas")), initial("");
   String picked;
   qt<void*(*)(void*,void*,const void*,const void*,int)>(L"Qt6Widgets.dll",
    "?getExistingDirectory@QFileDialog@@SA?AVQString@@PEAVQWidget@@AEBV2@1V?$QFlags@W4Option@QFileDialog@@@@@Z")(
@@ -119,6 +121,7 @@ private:
  }
 
  void writeFrame() {
+  if(image.size()<24||image.compare(0,8,"\x89PNG\r\n\x1a\n"))throw std::runtime_error("The exported frame was not a PNG.");
   if(kind==Kind::video) {
    if(image.size()<4||image.compare(0,2,"\xff\xd8"))throw std::runtime_error("Invalid video frame image.");
    video->append(image);
@@ -130,8 +133,9 @@ private:
    return;
   }
   if(image.size()<24||image.compare(0,8,"\x89PNG\r\n\x1a\n"))throw std::runtime_error("The exported view was not a PNG.");
-  const bool batch=kind==Kind::multiple;
-  auto file=batch?staging/(L"vista-"+std::to_wstring(angles.at(frame))+L".png"):staging;
+  auto file=staging;
+  if(kind==Kind::multiple)file/=L"vista-"+std::to_wstring(angles.at(frame))+L".png";
+  if(kind==Kind::faces)file/=frame==0?(english?L"front.png":L"frente.png"):(english?L"back.png":L"reverso.png");
   const auto handle=CreateFileW(file.c_str(),GENERIC_WRITE,0,nullptr,CREATE_NEW,FILE_ATTRIBUTE_NORMAL,nullptr);
   if(handle==INVALID_HANDLE_VALUE)throw std::runtime_error("Could not create the export staging file.");
   DWORD written=0;
@@ -139,12 +143,12 @@ private:
   CloseHandle(handle);
   temporaryFiles.push_back(std::move(file));
   if(!complete)throw std::runtime_error("Could not write the exported PNG.");
-  if(batch&&++frame<angles.size()) {
+  if(pngFolder()&&++frame<pngCount()) {
    requestFrame();
    return;
   }
-  if(batch) {
-   const auto folder=output/(stem()+L"-360");
+  if(pngFolder()) {
+   const auto folder=output/(stem()+(kind==Kind::faces?L"-front-back":L"-360"));
    for(int suffix=1;suffix<=1000;++suffix) {
     const auto target=suffix==1?folder:fs::path(folder.wstring()+L"-"+std::to_wstring(suffix));
     if(MoveFileExW(staging.c_str(),target.c_str(),0)) {finish("saved");return;}
@@ -205,10 +209,10 @@ public:
   kind=selected;
   frame=0;
   try {
-   output=kind==Kind::multiple?chooseDirectory():chooseFile();
+   output=pngFolder()?chooseDirectory():chooseFile();
    if(!page||!busy)return;
    if(output.empty()) {finish("cancelled");return;}
-   const auto root=kind==Kind::multiple?output:output.parent_path();
+   const auto root=pngFolder()?output:output.parent_path();
    if(kind!=Kind::preview) {
     const auto directory=root/tempName();
     if(!fs::create_directory(directory))throw std::runtime_error("Could not stage the vessel views.");
@@ -216,7 +220,7 @@ public:
    } else {
     staging=root/(tempName()+L".png");
    }
-   temporaryFiles.reserve(kind==Kind::multiple?angles.size():1);
+   temporaryFiles.reserve(pngCount());
    if(kind==Kind::video) {
     temporaryFiles.push_back(staging/L"video.mp4");
     video=std::make_unique<VesselVideo>(temporaryFiles.front());

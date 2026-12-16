@@ -15,6 +15,7 @@
   const scenePicker = get("scene"), vignette = get("vignette");
   const studioScenes = ["mist", "gallery", "graphite"];
   const colorPicker = get("vessel-color"), exportButton = get("export-png"), exportViewsButton = get("export-views");
+  const exportFacesButton = get("export-faces"), facePanel = get("faces"), swapFaces = get("face-swap"), alignFaces = get("face-align");
   const exportVideoButton = get("export-video"), cancelVideoButton = get("cancel-video");
   const videoProgress = get("video-progress");
   const exportStatus = get("export-status");
@@ -26,6 +27,17 @@
   const exportSize = 1600;
   showCompensation.checked = input.compensate !== false;
   const pointStride = input.pointStride ?? 4;
+  const designs = (input.designs ?? []).map(design => ({ ...design, paths: input.paths.slice(design.start, design.end) }));
+  const faceControls = ["front", "back"].map(name => ({
+    button: get("face-" + name), thumb: get(name + "-thumb"), offset: get(name + "-offset"), value: get(name + "-value")
+  }));
+  const unitScale = input.unitScale || 1;
+  const displayUnit = Math.abs(unitScale - 1) < .0001 ? "mm" : "in";
+  const numberFormat = new Intl.NumberFormat(input.english ? "en" : "es", { maximumFractionDigits: displayUnit === "mm" ? 2 : 4 });
+  const angleOfFace = [0, 180];
+  const orbitFaceButtons = [get("front"), get("back")];
+  let frontDesign = 0;
+  const designOffsets = [null, null];
   let artworkRevision = 0;
   const levelPitch = 0;
   let elevation = levelPitch, distance = 2.8, drag = null;
@@ -34,6 +46,9 @@
     document.documentElement.lang = "es";
     document.querySelectorAll("[data-es]").forEach(item => { item.textContent = item.dataset.es; });
     videoProgress.setAttribute("aria-label", "Progreso de la exportación de video");
+    facePanel.setAttribute("aria-label", "Frente y reverso");
+    faceControls[0].button.title = "Ver frente";
+    faceControls[1].button.title = "Ver reverso";
   }
   document.title = "LightBurn Addons · " + tool;
   canvas.setAttribute("aria-label", tr("Rotate the vessel with the arrow keys. Zoom with plus and minus.",
@@ -338,18 +353,10 @@
   }
 
 
-  function paintArtwork(textureCanvas, compensated) {
-    const { width, height } = textureCanvas;
-    const ctx = textureCanvas.getContext("2d");
-    ctx.fillStyle = "#000";
-    ctx.fillRect(0, 0, width, height);
-    ctx.lineWidth = 2.2;
-    ctx.lineJoin = ctx.lineCap = "round";
-    ctx.fillStyle = ctx.strokeStyle = "#fff";
-    const circumference = Math.PI * Math.max(input.top, input.bottom);
+  function traceArtwork(paths, project) {
     const layers = new Map();
-    let left = Infinity, right = -Infinity, skippedOpen = false;
-    for (const { layer, fill, stroke, points } of input.paths) {
+    let skippedOpen = false;
+    for (const { layer, fill, stroke, points } of paths) {
       if (!layers.has(layer)) layers.set(layer, { filled: new Path2D(), outlined: new Path2D() });
       const { filled, outlined } = layers.get(layer);
       for (let start = 0, end; start < points.length; start = end) {
@@ -365,12 +372,7 @@
         }
         const contour = new Path2D();
         for (let i = start; i < end; i += pointStride) {
-          const y = points[i + 2] + input.offset;
-          const x = points[i + 1] * (compensated ? compensationAt(y) : 1);
-          left = Math.min(left, x);
-          right = Math.max(right, x);
-          const u = x / circumference * width;
-          const v = y / input.height * height;
+          const [u, v] = project(points[i + 1], points[i + 2]);
           if (i === start) contour.moveTo(u, v);
           else contour.lineTo(u, v);
         }
@@ -379,24 +381,107 @@
         if (stroke) outlined.addPath(contour);
       }
     }
+    return { layers, skippedOpen };
+  }
+
+  function fillArtwork(ctx, layers) {
+    for (const { filled, outlined } of layers.values()) {
+      ctx.fill(filled, "evenodd");
+      ctx.stroke(outlined);
+    }
+  }
+
+  const pairActive = () => input.pair && designs.length === 2;
+  const indexOnFace = face => face ? 1 - frontDesign : frontDesign;
+
+  function paintArtwork(textureCanvas, compensated) {
+    const { width, height } = textureCanvas;
+    const ctx = textureCanvas.getContext("2d");
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, width, height);
+    ctx.lineWidth = 2.2;
+    ctx.lineJoin = ctx.lineCap = "round";
+    ctx.fillStyle = ctx.strokeStyle = "#fff";
+    const circumference = Math.PI * Math.max(input.top, input.bottom);
+    const placements = pairActive() ? angleOfFace.map((angle, face) => {
+      const index = indexOnFace(face);
+      return { ...designs[index], offset: designOffsets[index], around: angle / 360 * circumference };
+    }) : [{ paths: input.paths, center: 0, top: 0, offset: input.offset, around: 0 }];
+    const artwork = placements.map(placement => {
+      let left = Infinity, right = -Infinity;
+      const traced = traceArtwork(placement.paths, (sourceX, sourceY) => {
+        const y = sourceY - placement.top + placement.offset;
+        const x = (sourceX - placement.center) * (compensated ? compensationAt(y) : 1);
+        left = Math.min(left, x);
+        right = Math.max(right, x);
+        return [(x + placement.around) / circumference * width, y / input.height * height];
+      });
+      return { ...traced, left, right };
+    });
     const messages = [];
-    if (right - left > circumference) {
+    if (artwork.some(art => art.right - art.left > circumference)) {
       messages.push(tr("The design is wider than one revolution. The preview shows one turn around the vessel.",
         "El diseño supera una vuelta. La vista muestra una vuelta alrededor del recipiente."));
     }
-    if (skippedOpen) {
+    if (placements.length === 2) {
+      const [front, back] = placements;
+      const [frontSpan, backSpan] = artwork;
+      const sameHeight = front.offset < back.offset + back.height && back.offset < front.offset + front.height;
+      if (sameHeight && Math.max(frontSpan.right - backSpan.left, backSpan.right - frontSpan.left) > circumference / 2) {
+        messages.push(tr("The designs may overlap around the vessel.", "Los diseños podrían superponerse alrededor del termo."));
+      }
+    }
+    if (artwork.some(art => art.skippedOpen)) {
       messages.push(tr("Fill requires closed contours. Open paths on fill-only layers are omitted.",
         "El relleno requiere contornos cerrados. Los trazados abiertos de esas capas se omiten."));
     }
     status.textContent = messages.join(" ");
     for (const tile of [-1, 0, 1]) {
       ctx.setTransform(1, 0, 0, 1, tile * width, 0);
-      for (const { filled, outlined } of layers.values()) {
-        ctx.fill(filled, "evenodd");
-        ctx.stroke(outlined);
-      }
+      for (const face of artwork) fillArtwork(ctx, face.layers);
     }
     ctx.resetTransform();
+  }
+
+  function paintThumbnail(canvas, design) {
+    const ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = ctx.strokeStyle = "#263f56";
+    ctx.lineWidth = 2;
+    ctx.lineJoin = ctx.lineCap = "round";
+    const scale = Math.min((canvas.width - 10) / design.width, (canvas.height - 10) / design.height);
+    const { layers } = traceArtwork(design.paths, (x, y) => [
+      canvas.width / 2 + (x - design.center) * scale,
+      canvas.height / 2 + (y - design.top - design.height / 2) * scale
+    ]);
+    fillArtwork(ctx, layers);
+  }
+
+  function refreshFaces(redrawThumbnails = false) {
+    const pair = pairActive();
+    facePanel.hidden = exportFacesButton.hidden = !pair;
+    orbitFaceButtons.forEach(button => { button.hidden = pair; });
+    if (!pair) return;
+    faceControls.forEach((control, face) => {
+      const index = indexOnFace(face);
+      const design = designs[index], maximum = Math.max(0, input.height - design.height);
+      designOffsets[index] = clamp(designOffsets[index] ?? maximum / 2, 0, maximum);
+      control.offset.max = maximum;
+      control.offset.value = designOffsets[index];
+      control.value.value = numberFormat.format(designOffsets[index] * unitScale) + " " + displayUnit;
+      if (redrawThumbnails) {
+        const dimensions = [design.width, design.height].map(value => numberFormat.format(value * unitScale));
+        const name = face ? tr("View back", "Ver reverso") : tr("View front", "Ver frente");
+        control.button.title = name + " · " + dimensions.join(" × ") + " " + displayUnit;
+        paintThumbnail(control.thumb, design);
+      }
+    });
+  }
+
+  function changeFaceLayout(redrawThumbnails = false) {
+    refreshFaces(redrawThumbnails);
+    artworkRevision++;
+    scheduleDraw();
   }
 
   const VESSEL_VERTEX = `
@@ -448,12 +533,12 @@
       eye: [yawSin * pitchCos, pitchSin, yawCos * pitchCos] };
   }
 
-  function exportDistance(vertices, angles) {
+  function exportDistance(vertices, angles, pitch) {
     // Fit all projected vertices with a small guard band. Use the same scale for every image in the set.
     let required = .25;
     const guard = .94;
     for (const angle of angles) {
-      const { right, up, eye } = camera(angle);
+      const { right, up, eye } = camera(angle, pitch);
       for (let i = 0; i < vertices.length; i += 8) {
         const x = vertices[i] / unit, y = vertices[i + 1] / unit, z = vertices[i + 2] / unit;
         const horizontal = Math.abs(x * right[0] + y * right[1] + z * right[2]);
@@ -629,7 +714,8 @@
         paintedRevision = artworkRevision;
       }
 
-      const axes = camera(preview ? preview.angle : azimuth.valueAsNumber, video ? levelPitch : elevation);
+      const pitch = video ? levelPitch : preview?.pitch ?? elevation;
+      const axes = camera(preview ? preview.angle : azimuth.valueAsNumber, pitch);
       const { right, up, eye } = axes;
       gl.uniform3f(uniforms.uRight, ...right);
       gl.uniform3f(uniforms.uUp, ...up);
@@ -643,7 +729,7 @@
         video.distance ??= videoDistance(mesh.vertices, aspect);
         viewDistance = video.distance;
       } else if (preview) {
-        viewDistance = exportDistance(mesh.vertices, preview.angles);
+        viewDistance = exportDistance(mesh.vertices, preview.angles, pitch);
       } else {
         viewDistance = liveDistance(mesh.vertices, axes, focalX, focalY);
       }
@@ -683,11 +769,14 @@
     const disabled = !frameAnnounced || !input.exportAvailable || exporting;
     exportButton.disabled = disabled;
     exportViewsButton.disabled = disabled;
+    exportFacesButton.disabled = disabled || !pairActive();
     exportVideoButton.disabled = disabled;
     colorPicker.disabled = exporting;
     scenePicker.disabled = exporting;
     vignette.disabled = exporting;
     showCompensation.disabled = Boolean(videoExport);
+    swapFaces.disabled = alignFaces.disabled = exporting;
+    faceControls.forEach(control => { control.offset.disabled = exporting; });
   }
   window.vesselExportPart = (index, offset, count) => {
     const image = videoExport?.index === index ? videoExport.frame : exportFrames?.[index];
@@ -710,22 +799,28 @@
     }[result] ?? "";
     refreshExportControls();
   };
-  function exportPreviews(multiple) {
+  function exportPreviews(kind) {
     if (!draw || !frameAnnounced || !input.exportAvailable || exporting) return;
+    if (kind === "faces" && !pairActive()) return;
     exporting = true;
     exportStatus.textContent = tr("Preparing export…", "Preparando exportación…");
     refreshExportControls();
-    const angles = multiple ? [0, 90, 180, 270] : [azimuth.valueAsNumber];
+    const angles = kind === "faces" ? angleOfFace : kind === "multiple" ? [0, 90, 180, 270] : [azimuth.valueAsNumber];
+    const pitch = kind === "faces" ? levelPitch : elevation;
     try {
       try {
         exportFrames = angles.map(angle => {
-          draw({ angle, angles });
+          draw({ angle, angles, pitch });
           return cropExport();
         });
       } finally {
         draw();
       }
-      document.title = multiple ? "LightBurn Addons · Export multiple previews" : "LightBurn Addons · Export preview";
+      document.title = {
+        faces: "LightBurn Addons · Export both faces",
+        multiple: "LightBurn Addons · Export multiple previews",
+        single: "LightBurn Addons · Export preview"
+      }[kind];
     } catch (error) {
       window.finishVesselExport("error");
       console.warn("PNG export:", error);
@@ -789,6 +884,9 @@
     frame = requestAnimationFrame(() => {
       frame = null;
       get("degrees").textContent = azimuth.value + "°";
+      for (const [face, control] of faceControls.entries()) {
+        control.button.setAttribute("aria-pressed", String(angleOfFace[face] === Math.abs(azimuth.valueAsNumber)));
+      }
       if (!draw || !canvas.clientWidth || !canvas.clientHeight) return;
       const render = draw;
       try {
@@ -814,7 +912,10 @@
       return;
     }
     if (parameters.compensate !== input.compensate) showCompensation.checked = parameters.compensate;
+    const modeChanged = parameters.pair !== undefined && parameters.pair !== input.pair;
     Object.assign(input, parameters);
+    refreshFaces(modeChanged);
+    refreshExportControls();
     artworkRevision++;
     scheduleDraw();
   };
@@ -849,8 +950,9 @@
   }
   scenePicker.addEventListener("change", saveStudio);
   vignette.addEventListener("change", saveStudio);
-  exportButton.addEventListener("click", () => exportPreviews(false));
-  exportViewsButton.addEventListener("click", () => exportPreviews(true));
+  exportButton.addEventListener("click", () => exportPreviews("single"));
+  exportViewsButton.addEventListener("click", () => exportPreviews("multiple"));
+  exportFacesButton.addEventListener("click", () => exportPreviews("faces"));
   exportVideoButton.addEventListener("click", startVideoExport);
   cancelVideoButton.addEventListener("click", () => {
     cancelVideoButton.disabled = true;
@@ -858,6 +960,29 @@
   });
   get("front").addEventListener("click", () => setCamera(0, levelPitch));
   get("back").addEventListener("click", () => setCamera(180, levelPitch));
+  faceControls.forEach((control, face) => {
+    control.button.addEventListener("click", () => setCamera(angleOfFace[face], levelPitch));
+    control.offset.addEventListener("input", () => {
+      if (exporting) return;
+      designOffsets[indexOnFace(face)] = control.offset.valueAsNumber;
+      changeFaceLayout();
+      setCamera(angleOfFace[face], levelPitch);
+    });
+  });
+  swapFaces.addEventListener("click", () => {
+    if (exporting) return;
+    frontDesign = 1 - frontDesign;
+    changeFaceLayout(true);
+    setCamera(0, levelPitch);
+  });
+  alignFaces.addEventListener("click", () => {
+    if (exporting) return;
+    const half = Math.max(designs[0].height, designs[1].height) / 2;
+    const frontCenter = designOffsets[frontDesign] + designs[frontDesign].height / 2;
+    const center = clamp(frontCenter, half, input.height - half);
+    designs.forEach((design, index) => { designOffsets[index] = center - design.height / 2; });
+    changeFaceLayout();
+  });
   canvas.addEventListener("pointerdown", event => {
     if (event.button !== 0 || drag) return;
     canvas.setPointerCapture(event.pointerId);
@@ -896,5 +1021,6 @@
   canvas.addEventListener("webglcontextrestored", startRenderer);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) scheduleDraw(); });
   new ResizeObserver(scheduleDraw).observe(canvas);
+  refreshFaces(true);
   startRenderer();
 })();

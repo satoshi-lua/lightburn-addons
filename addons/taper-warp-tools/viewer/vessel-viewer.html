@@ -9,10 +9,10 @@
     :root { font: 14px system-ui, sans-serif; color: #252b32; background: #f0f2f5; accent-color: #237bbc; }
     * { box-sizing: border-box; }
     body { margin: 0; }
-    main { height: 100vh; display: grid; grid-template-rows: minmax(0, 1fr) auto auto auto; background: #fff; }
-    canvas { display: block; width: 100%; height: 100%; min-height: 0; touch-action: none; cursor: grab;
+    main { height: 100vh; display: grid; grid-template-rows: minmax(0, 1fr) auto auto auto auto; background: #fff; }
+    #vessel { display: block; width: 100%; height: 100%; min-height: 0; touch-action: none; cursor: grab;
       background: radial-gradient(ellipse at 48% 36%, #fff 4%, #edf3f9 57%, #dce6f1 100%); }
-    canvas:active { cursor: grabbing; }
+    #vessel:active { cursor: grabbing; }
     .bar { min-height: 47px; padding: 8px 12px; border-top: 1px solid #d9dee3; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .bar input[type=range] { flex: 1; min-width: 80px; }
     .bar output { width: 4ch; text-align: right; font-variant-numeric: tabular-nums; }
@@ -27,6 +27,16 @@
     .hint { font-size: 12px; color: #4e5b67; }
     #status { min-height: 0; margin: 0; padding: 0 12px; font-size: 13px; color: #8b3816; }
     #status:not(:empty) { padding: 6px 12px; }
+    .face-controls:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) auto; }
+    .face { min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; }
+    .face label { display: flex; justify-content: space-between; gap: 6px; font-size: 12px; flex-wrap: wrap; }
+    .face output { width: auto; white-space: nowrap; }
+    .face input[type=range] { width: 100%; min-width: 55px; }
+    .face-thumb { padding: 3px; display: grid; justify-items: center; gap: 1px; font-size: 11px; min-width: 61px; }
+    .face-thumb[aria-pressed=true] { border-color: #377cac; background: #edf5fb; }
+    .face-thumb canvas { display: block; width: 54px; height: 33px; }
+    .face-actions { display: grid; gap: 4px; }
+    .face-actions button { font-size: 12px; }
     @media (max-width: 580px) { .orbit-hint { display: none; } }
   </style>
 </head>
@@ -34,6 +44,26 @@
   <main>
     <canvas id="vessel" tabindex="0"></canvas>
     <p id="status" role="status"></p>
+    <section id="faces" class="bar face-controls" aria-label="Front and back" hidden>
+      <div class="face">
+        <button id="face-front" class="face-thumb" type="button" aria-pressed="true" title="View front">
+          <canvas id="front-thumb" width="108" height="66"></canvas><span data-es="Frente">Front</span>
+        </button>
+        <div><label for="front-offset"><span data-es="Desde arriba">From top</span><output id="front-value"></output></label>
+        <input id="front-offset" type="range" min="0" step="any"></div>
+      </div>
+      <div class="face">
+        <button id="face-back" class="face-thumb" type="button" aria-pressed="false" title="View back">
+          <canvas id="back-thumb" width="108" height="66"></canvas><span data-es="Reverso">Back</span>
+        </button>
+        <div><label for="back-offset"><span data-es="Desde arriba">From top</span><output id="back-value"></output></label>
+        <input id="back-offset" type="range" min="0" step="any"></div>
+      </div>
+      <div class="face-actions">
+        <button id="face-swap" type="button" data-es="Intercambiar caras">Swap faces</button>
+        <button id="face-align" type="button" data-es="Alinear centros">Align centers</button>
+      </div>
+    </section>
     <div class="bar">
       <label for="angle" data-es="Girar vista">Orbit</label>
       <input id="angle" type="range" min="-180" max="180" step="1" value="0">
@@ -55,6 +85,7 @@
       <label class="color"><span data-es="Color del termo">Vessel color</span><input id="vessel-color" type="color" value="#0c0d0d"></label>
       <button id="export-png" type="button" data-es="Exportar vista" disabled>Export preview</button>
       <button id="export-views" type="button" data-es="Exportar varias vistas" disabled>Export multiple previews</button>
+      <button id="export-faces" type="button" data-es="Exportar frente y reverso" hidden disabled>Export front and back</button>
       <button id="export-video" type="button" data-es="Exportar video 360°" disabled>Export 360° video</button>
       <button id="cancel-video" type="button" data-es="Cancelar exportación" hidden>Cancel export</button>
       <progress id="video-progress" aria-label="Video export progress" hidden></progress>

@@ -25,6 +25,8 @@ The dialog keeps its layout while the 3D preview loads. The loading message clea
 
 **Export 360° video** makes a silent six-second portrait MP4 (720 × 960) with one full turn from the front. It uses the selected scene and vignette, the vessel color, and preview compensation. Encoding uses Windows Media Foundation.
 
+For **Front and back**, group each design separately and select both groups before opening either tool. The 3D viewer shows each design at its own height, centered at 0° and 180°. Use **Swap faces** to change the assignment, or **Align centers** to align their heights. **Export front and back** saves two transparent PNGs, and the video shows both faces in one turn. Two-face mode is for preview and export. Clear **Front and back** to treat both selected objects as one design in the standard warp workflow.
+
 The 3D vessel follows the panel measurements, including when using the optional reference meshes. The lid, metal ring, and base sit outside the engraving area. The Taper Warp v2 model adds a 3.5 mm lid, a 10 mm ring, and a 13.5 mm base. The lid and ring use the upper diameter, with a 0.1 mm shoulder overhang on each side of the body. Dual Taper Warp uses a 14 mm lid, a 9.6 mm ring, and a 20 mm base.
 
 Each tool can save its own geometry profiles. Both tools share engraving-position profiles, which capture the center of the current selection and the chosen placement rotation. Enable **Place at saved position** to rotate the warped result by the chosen angle and center it at that position. One **Undo** reverses the warp, rotation, and placement.

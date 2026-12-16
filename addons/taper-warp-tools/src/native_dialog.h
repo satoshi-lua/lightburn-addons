@@ -97,6 +97,7 @@ struct NativeDialog {
  void *strength=nullptr,*strengthText=nullptr;
  void *compensationCheck=nullptr,*pathNote=nullptr,*holdOriginal=nullptr,*previewTabs=nullptr;
  void *place=nullptr,*positionText=nullptr;
+ void *pairCheck=nullptr,*designPositionBox=nullptr,*engravingPositionBox=nullptr,*selectionDimensions=nullptr;
  PresetPicker geometryPicker,positionPicker,rotationPicker;
  static constexpr std::array rotations{dtw::Rotation::None,dtw::Rotation::Clockwise,dtw::Rotation::Counterclockwise,dtw::Rotation::HalfTurn};
  std::vector<dtw::GeometryPreset> geometryPresets;
@@ -313,6 +314,7 @@ struct NativeDialog {
  }
  void buildEngravingPosition(void* root) {
   auto group=groupBox(dialog,tr("Posición de grabado","Engraving position"));
+  engravingPositionBox=group;
   auto layout=boxLayout(false,group),profilesLayout=boxLayout(true),placement=boxLayout(true);
   buildPicker(positionPicker,group,profilesLayout,tr("Perfil de posición","Position profile"),
    tr("Sin perfil","No profile"),positionPresets,[this]{showPosition();},
@@ -409,7 +411,15 @@ struct NativeDialog {
   setChecked(compensationCheck,true);
   addWidget(geometryLayout,compensationCheck);
   addWidget(left,group);
+  if(source.vesselDesigns) {
+   NativeString text(tr("Frente y reverso","Front and back"));
+   pairCheck=qt<void*(*)(void*,const void*,void*)>(L"Qt6Widgets.dll",
+    "??0QCheckBox@@QEAA@AEBVQString@@PEAVQWidget@@@Z")(allocate(0x100),&text,dialog);
+   setChecked(pairCheck,source.shapes[0].grouped&&source.shapes[1].grouped);
+   addWidget(left,pairCheck);
+  }
   auto position=groupBox(dialog,tr("Posición del diseño","Design position")),pl=boxLayout(true,position);
+  designPositionBox=position;
   addWidget(pl,label(position,tr("Desde el borde superior","Distance from top")));
   const double H=spinValue(spins[4])/unitScale;
   const double maxOffset=std::max(0.,H-(source.maxy-source.miny));
@@ -419,7 +429,8 @@ struct NativeDialog {
   addWidget(pl,button(position,tr("Centrar verticalmente","Center vertically"),[this]{spinSet(spins[5],std::max(0.,spinValue(spins[4])-(source.maxy-source.miny)*unitScale)/2);update();}));
   addWidget(pl,label(position,tr("La altura del diseño se conserva.","Design height is preserved.")));addWidget(left,position);
   std::ostringstream dims;dims<<std::fixed<<std::setprecision(2)<<(source.maxx-source.minx)*unitScale<<" × "<<(source.maxy-source.miny)*unitScale<<" "<<unit;
-  addWidget(left,label(dialog,tr("Selección: ","Selection: ")+dims.str()));
+  selectionDimensions=label(dialog,tr("Selección: ","Selection: ")+dims.str());
+  addWidget(left,selectionDimensions);
   pathNote=label(dialog,"");
   qt<void(*)(void*,bool)>(L"Qt6Widgets.dll","?setWordWrap@QLabel@@QEAAX_N@Z")(pathNote,true);addWidget(left,pathNote);
   error=label(dialog,"");qt<void(*)(void*,bool)>(L"Qt6Widgets.dll","?setWordWrap@QLabel@@QEAAX_N@Z")(error,true);addWidget(left,error);
@@ -430,7 +441,7 @@ struct NativeDialog {
   auto tab3d=widget(allocate(0x100),previewTabs,0);
   auto tab2d=widget(allocate(0x100),previewTabs,0);
   NativeString text3d("3D"),text2d("2D");
-  vesselPreview.mount(tab3d,english);
+  vesselPreview.mount(tab3d,english,unitScale);
   addTab(previewTabs,tab3d,&text3d);
   addTab(previewTabs,tab2d,&text2d);
   addWidget(right,previewTabs,1);
@@ -457,7 +468,23 @@ struct NativeDialog {
   connectCallback(compensationCheck,"?toggled@QAbstractButton@@QEAAX_N@Z","?staticMetaObject@QAbstractButton@@2UQMetaObject@@B",L"Qt6Widgets.dll",dialog,[this]{original=false;update();});
   connectCallback(place,"?toggled@QAbstractButton@@QEAAX_N@Z","?staticMetaObject@QAbstractButton@@2UQMetaObject@@B",L"Qt6Widgets.dll",dialog,[this]{update();});
   connectCallback(previewTabs,"?currentChanged@QTabWidget@@QEAAXH@Z","?staticMetaObject@QTabWidget@@2UQMetaObject@@B",L"Qt6Widgets.dll",dialog,[this]{original=false;update();});
+  if(pairCheck)connectCallback(pairCheck,"?toggled@QAbstractButton@@QEAAX_N@Z","?staticMetaObject@QAbstractButton@@2UQMetaObject@@B",
+                              L"Qt6Widgets.dll",dialog,[this]{showFaceMode();update();});
+  showFaceMode();
   addWidget(root,buttons);settings.geometry(dialog,false);
+ }
+ bool pairMode()const {return pairCheck&&checked(pairCheck);}
+ void showFaceMode() {
+  if(!pairCheck)return;
+  const bool pair=pairMode();
+  const auto visible=qt<void(*)(void*,bool)>(L"Qt6Widgets.dll","?setVisible@QWidget@@UEAAX_N@Z");
+  visible(designPositionBox,!pair);
+  visible(engravingPositionBox,!pair);
+  visible(selectionDimensions,!pair);
+  visible(apply,!pair);
+  NativeString compensation(pair?tr("Compensar vista previa","Compensate preview"):tr("Aplicar compensación","Apply compensation"));
+  qt<void(*)(void*,const void*)>(L"Qt6Widgets.dll","?setText@QAbstractButton@@QEAAXAEBVQString@@@Z")(compensationCheck,&compensation);
+  qt<void(*)(void*,int,bool)>(L"Qt6Widgets.dll","?setTabEnabled@QTabWidget@@QEAAXH_N@Z")(previewTabs,1,!pair);
  }
  Params parameters()const {
   return {spinValue(spins[0])/unitScale,spinValue(spins[1])/unitScale,
@@ -518,26 +545,35 @@ struct NativeDialog {
  void update() {
   if(updating||failed)return;updating=true;
   try {
-   const double designHeight=source.maxy-source.miny;
-   double maxOffset=std::max(0.,spinValue(spins[4])-designHeight*unitScale);
-   spinRange(spins[5],0,maxOffset);
-   int sv=sliderValue(positionSlider);double ov=spinValue(spins[5]);
-   if(sv!=lastSlider&&ov==lastOffset) {spinSet(spins[5],maxOffset*sv/10000.);ov=spinValue(spins[5]);}
-   else {sv=maxOffset?int(std::lround(ov/maxOffset*10000)):0;sliderSet(positionSlider,sv);}
-   lastOffset=ov;lastSlider=sv;auto p=parameters();
+   const bool pair=pairMode();
+   const double designHeight=pair?std::max((*source.vesselDesigns)[0].height,(*source.vesselDesigns)[1].height):
+                                  source.maxy-source.miny;
+   auto p=parameters();
+   if(pair) {
+    p.offset=0;
+   } else {
+    double maxOffset=std::max(0.,spinValue(spins[4])-designHeight*unitScale);
+    spinRange(spins[5],0,maxOffset);
+    int sv=sliderValue(positionSlider);double ov=spinValue(spins[5]);
+    if(sv!=lastSlider&&ov==lastOffset) {spinSet(spins[5],maxOffset*sv/10000.);ov=spinValue(spins[5]);}
+    else {sv=maxOffset?int(std::lround(ov/maxOffset*10000)):0;sliderSet(positionSlider,sv);}
+    lastOffset=ov;lastSlider=sv;p=parameters();
+   }
    if(curveText)setText(curveText,std::to_string(sliderValue(curve))+" %");
    setText(strengthText,std::to_string(sliderValue(strength))+" %");
    if(transition) {std::ostringstream value;value<<std::fixed<<std::setprecision(2)<<(p.height-p.upper-p.lower)*unitScale<<" "<<unit;setText(transition,value.str());}
    const auto fit=dtw::artworkFit(p,designHeight);
    const bool compensate=checked(compensationCheck);
-   const auto position=targetPosition();
+   const auto position=pair?std::nullopt:targetPosition();
    const bool showOriginal=original||!compensate;
    setEnabled(holdOriginal,compensate);
    setEnabled(strength,compensate);
-   setEnabled(apply,dtw::canApply(compensate,position,fit));
-   setText(pathNote,compensate||(position&&position->rotation!=dtw::Rotation::None)
+   setEnabled(apply,!pair&&dtw::canApply(compensate,position,fit));
+   setText(pathNote,pair?tr("Ajusta las caras en la vista 3D. Este modo prepara vistas para exportar.",
+                            "Adjust the faces in the 3D view. This mode prepares previews for export."):
+    compensate||(position&&position->rotation!=dtw::Rotation::None)
     ?tr("Los vectores se convierten en trazados subdivididos.","Vectors are converted to subdivided paths."):"");
-   setText(error,!compensate&&!position
+   setText(error,!pair&&!compensate&&!position
     ?tr("Elige un perfil y activa Colocar en la posición guardada.",
         "Choose a profile and enable Place at saved position."):"");
    if(fit!=dtw::ArtworkFit::Fits) {
@@ -547,7 +583,7 @@ struct NativeDialog {
    }
    if(qt<int(*)(void*)>(L"Qt6Widgets.dll","?currentIndex@QTabWidget@@QEBAHXZ")(previewTabs)==0) {
     if(qt<bool(*)(void*)>(L"Qt6Widgets.dll","?isVisible@QWidget@@QEBA_NXZ")(dialog))
-     vesselPreview.update(p,compensate);
+     vesselPreview.update(p,compensate,pair);
     updating=false;
     return;
    }
@@ -575,6 +611,7 @@ struct NativeDialog {
   updating=false;
  }
  void applyChanges() {
+  if(pairMode())return;
   try {update();if(failed)return;commit(source,parameters(),targetPosition(),checked(compensationCheck));qt<void(*)(void*)>(L"Qt6Widgets.dll","?accept@QDialog@@UEAAXXZ")(dialog);}
   catch(const std::exception& e) {
    if(undoGroup){fn<void(*)(void*)>(profile->rollbackUndo)(undoGroup);deleteShape(undoGroup);undoGroup=nullptr;}
@@ -585,13 +622,20 @@ struct NativeDialog {
   settings.geometry(dialog,true);
   const int geometryIndex=geometryPicker.index(),positionIndex=positionPicker.index();
   settings.setTextValue(settings.prefix+"lastGeometryProfile",geometryIndex<0?"":geometryPresets.at(geometryIndex).name);
-  settings.setTextValue(settings.prefix+"lastPositionProfile",positionIndex<0?"":positionPresets.at(positionIndex).name);
-  settings.set("placeAtSavedPosition",checked(place)?1:0);
+  const bool pair=pairMode();
+  if(!pair) {
+   settings.setTextValue(settings.prefix+"lastPositionProfile",positionIndex<0?"":positionPresets.at(positionIndex).name);
+   settings.set("placeAtSavedPosition",checked(place)?1:0);
+  }
   try {
-   auto p=parameters();validate(p,source);
+   auto p=parameters();
+   if(pair) {
+    p.offset=0;
+    if(dtw::artworkFit(p,std::max((*source.vesselDesigns)[0].height,(*source.vesselDesigns)[1].height))!=dtw::ArtworkFit::Fits)return;
+   } else validate(p,source);
    const char* keys[]={"topDiameter","upperStraight","bottomDiameter","lowerStraight","referenceHeight","offset"};
    double values[]={p.top,p.upper,p.bottom,p.lower,p.height,p.offset};
-   for(int i=0;i<6;i++)settings.set(keys[i],values[i]);
+   for(int i=0;i<(pair?5:6);i++)settings.set(keys[i],values[i]);
    settings.set("curvePercent",p.curve*100);settings.set("showZones",checked(zones)?1:0);
    settings.set("deformationPercent",p.strength*100);
   }catch(const std::exception&){/* Keep previous valid dimensions. */}

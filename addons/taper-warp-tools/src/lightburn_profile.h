@@ -6,8 +6,8 @@
 
 namespace lightburn {
 
-inline constexpr wchar_t bridgeName[] = L"native_bridge_v0715.dll";
-inline constexpr char packageVersion[] = "0.7.15";
+inline constexpr wchar_t bridgeName[] = L"native_bridge_v0716.dll";
+inline constexpr char packageVersion[] = "0.7.16";
 inline constexpr wchar_t startupErrorSuffix[] = L"-0701.error";
 
 struct Profile {

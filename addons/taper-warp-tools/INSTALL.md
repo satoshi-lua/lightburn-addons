@@ -1,7 +1,7 @@
 # Install Taper Warp Tools
 
 1. Check that you have one of the exact **Windows x64** builds listed below.
-2. For a local source checkout, run root `build.cmd` from an x64 Visual Studio tools prompt and use `addons/taper-warp-tools/build/`. If using a portable archive, extract it to a fresh writable folder, such as a folder in Documents. Keep `TaperWarpTools.exe`, `native_bridge_v0715.dll`, and the `viewer/` folder together.
+2. For a local source checkout, run root `build.cmd` from an x64 Visual Studio tools prompt and use `addons/taper-warp-tools/build/`. If using a portable archive, extract it to a fresh writable folder, such as a folder in Documents. Keep `TaperWarpTools.exe`, `native_bridge_v0716.dll`, and the `viewer/` folder together.
 3. Save your work, close LightBurn, and run `TaperWarpTools.exe`. If the launcher cannot find LightBurn in the default location, it opens a file picker. If you have multiple installations, pass the path to the one you want to use.
 4. In LightBurn, select vector artwork and open **Addons → Taper Warp v2** or **Addons → Dual Taper Warp**. The **Addons** menu appears after **Help**.
 
@@ -35,6 +35,7 @@ REA is not required to build or use these tools. It is used by maintainers to in
 5. Change **Vessel color**, **Scene**, and **Vignette**, reopen the tool, and check that the settings persist. Use **Export preview** from an oblique angle and **Export multiple previews** with wraparound artwork. Open the PNGs and check the transparent background, close crop, color and engraving. The multiple export should contain four images at 0°, 90°, 180° and 270°.
 6. With wraparound artwork, select **Export 360° video** and play the resulting MP4. Check one complete upright turn starting at the front, with the same scene, color, and engraving as the preview. Cancel a second export and check that you can start again and that no partial MP4 was saved.
 7. Preview a design with a Line layer and a Fill or Offset Fill layer. Check that the filled layer is solid and that contours nested on that layer retain their holes.
+8. Select two separate groups with visibly different designs and open either tool. Check the thumbnails and **Swap faces**. Change one height, align the centers, and export both PNGs. Confirm the video shows both designs within one turn. Clear **Front and back** to return to the single-design workflow.
 
 The preview uses LightBurn's bundled Qt WebEngine and requires WebGL support. Its local snapshot is removed when the dialog closes. If a snapshot is left behind, previews older than 24 hours are cleaned up when you open another preview.
 
