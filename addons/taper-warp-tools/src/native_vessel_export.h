@@ -1,3 +1,4 @@
+#pragma once
 #include <charconv>
 #include <commdlg.h>
 #include <objbase.h>
@@ -123,7 +124,6 @@ private:
  void writeFrame() {
   if(image.size()<24||image.compare(0,8,"\x89PNG\r\n\x1a\n"))throw std::runtime_error("The exported frame was not a PNG.");
   if(kind==Kind::video) {
-   if(image.size()<4||image.compare(0,2,"\xff\xd8"))throw std::runtime_error("Invalid video frame image.");
    video->append(image);
    if(++frame<VesselVideo::frameCount) {requestFrame();return;}
    video->finish();
@@ -132,7 +132,6 @@ private:
    finish("saved");
    return;
   }
-  if(image.size()<24||image.compare(0,8,"\x89PNG\r\n\x1a\n"))throw std::runtime_error("The exported view was not a PNG.");
   auto file=staging;
   if(kind==Kind::multiple)file/=L"vista-"+std::to_wstring(angles.at(frame))+L".png";
   if(kind==Kind::faces)file/=frame==0?(english?L"front.png":L"frente.png"):(english?L"back.png":L"reverso.png");
