@@ -3,7 +3,9 @@
 struct NativeSettings {
  void* object;
  std::string prefix;
- explicit NativeSettings(bool single):prefix(single?"TaperWarpV2/":"DualTaperWarp/") {
+ NativeSettings():NativeSettings(std::string{}){}
+ explicit NativeSettings(bool single):NativeSettings(std::string(single?"TaperWarpV2/":"DualTaperWarp/")){}
+ explicit NativeSettings(std::string group):prefix(std::move(group)) {
   NativeString path((home/L"taper-tools.ini").u8string());object=allocate(0x100);
   qt<void*(*)(void*,const void*,int,void*)>(L"Qt6Core.dll","??0QSettings@@QEAA@AEBVQString@@W4Format@0@PEAVQObject@@@Z")(object,&path,1,nullptr);
  }

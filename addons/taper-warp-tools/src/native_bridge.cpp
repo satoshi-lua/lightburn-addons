@@ -271,6 +271,7 @@ static void prepareSession(Session& s) {
 #include "../../telegram-notifications/src/native_telegram.h"
 #include "../../swap-positions/src/native_swap.h"
 #include "../../name-logo/src/native_name_logo.h"
+#include "../../rotary-settle/src/native_rotary_settle.h"
 static void openDialog(bool single) {
  if(opening)return;opening=true;
  try {
@@ -336,19 +337,25 @@ static void installMenu() {
  dualAction=addMenuAction(addons,"Dual Taper Warp...",[]{openDialog(false);});
  addMenuAction(addons,"Swap Positions...",[]{swap_ui::open();});
  addMenuAction(addons,"Name + Logo...",[]{name_logo_ui::open();});
+ if(rotary_settle_ui::supported()) {
+  rotary_settle_ui::initialize();
+  if(rotary_settle_ui::observer)
+   addMenuAction(addons,rotary_settle_ui::englishUI()?"Rotary Settle Delay...":"Espera del rotativo...",[]{rotary_settle_ui::open();});
+ }
  qt<void*(*)(void*)>(L"Qt6Widgets.dll","?addSeparator@QMenu@@QEAAPEAVQAction@@XZ")(addons);
  addMenuAction(addons,"Telegram Notifications...",[]{telegram_ui::open();});
  telegram_ui::initialize();
  qt<void*(*)(void*)>(L"Qt6Widgets.dll","?addSeparator@QMenu@@QEAAPEAVQAction@@XZ")(addons);
  addMenuAction(addons,"About LightBurn Addons...",[]{
   const auto text=std::string("LightBurn Addons\nTaper Warp Tools ")+lightburn::packageVersion+
-   "\n\nTaper Warp v2, Dual Taper Warp, Swap Positions, Name + Logo and Telegram Notifications\nUnofficial tools and extensions for LightBurn.\n\nContact: motar2kfan@gmail.com";
+   "\n\nTaper Warp v2, Dual Taper Warp, Swap Positions, Name + Logo, Rotary Settle Delay and Telegram Notifications\nUnofficial tools and extensions for LightBurn.\n\nContact: motar2kfan@gmail.com";
   MessageBoxA(mainHwnd,text.c_str(),"About LightBurn Addons",MB_OK|MB_ICONINFORMATION);
  });
  target=addons;
  connectCallback(target,"?aboutToShow@QMenu@@QEAAXXZ","?staticMetaObject@QMenu@@2UQMetaObject@@B",L"Qt6Widgets.dll",mainWidget,[]{updateMenuState();});
  updateMenuState();
  log("Installed Addons menu: Taper Warp v2, Dual Taper Warp, Swap Positions, Name + Logo and Telegram Notifications");
+ if(rotary_settle_ui::observer)log("Installed Rotary Settle Delay");
  std::ofstream(home/L"ready.txt")<<GetCurrentProcessId()<<" "<<lightburn::packageVersion;
 }
 static LRESULT CALLBACK getMessage(int code,WPARAM w,LPARAM l) {
