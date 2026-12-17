@@ -14,6 +14,7 @@ This is an unofficial project, maintained independently of LightBurn Software. T
 | [Telegram Notifications](addons/telegram-notifications/README.md) | Sends a Telegram notice when LightBurn reports completion | Implemented; user-validated with LightBurn 2.2.01 in the rotary/split workflow |
 | [Swap Positions](addons/swap-positions/README.md) | Exchanges the centers of two vector objects or groups with one Undo | User-validated in LightBurn |
 | [Name + Logo](addons/name-logo/README.md) | Editable names with a fixed right edge, CSV/TXT batches, JCZ Live Framing and offline simulation | Flat JCZ batch engraving user-validated on LightBurn 2.2.01 with addon 0.7.1 |
+| [Rotary Settle Delay](addons/rotary-settle/README.md) | Configurable wait after JCZ rotary positioning in whole-shape mode | User-validated on LightBurn 2.2.01 with addon 0.7.18 |
 
 All addons currently use the same launcher and native bridge. Telegram setup is separate from the vector tools. See the [roadmap](ROADMAP.md) for planned work.
 
