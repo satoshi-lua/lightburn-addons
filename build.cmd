@@ -7,6 +7,7 @@ if /i "%LIGHTBURN_ADDON_ID%"=="name-logo" goto :name_logo
 if /i "%LIGHTBURN_ADDON_ID%"=="swap-positions" goto :swap_only
 if /i "%LIGHTBURN_ADDON_ID%"=="telegram-notifications" goto :telegram
 if /i "%LIGHTBURN_ADDON_ID%"=="rotary-settle" goto :rotary_only
+if /i "%LIGHTBURN_ADDON_ID%"=="rotary-shape-check" goto :rotary_shape_check
 if /i not "%LIGHTBURN_ADDON_ID%"=="taper-warp-tools" goto :usage
 call "%~dp0addons\taper-warp-tools\build.cmd"
 if errorlevel 1 exit /b 1
@@ -24,8 +25,12 @@ if errorlevel 1 exit /b 1
 if /i "%LIGHTBURN_ADDON_ID%"=="swap-positions" exit /b 0
 :name_logo
 call "%~dp0addons\name-logo\build.cmd"
+if errorlevel 1 exit /b 1
+if /i "%LIGHTBURN_ADDON_ID%"=="name-logo" exit /b 0
+:rotary_shape_check
+call "%~dp0addons\rotary-shape-check\build.cmd"
 exit /b %errorlevel%
 
 :usage
-echo Usage: build.cmd [taper-warp-tools^|telegram-notifications^|swap-positions^|name-logo^|rotary-settle]
+echo Usage: build.cmd [taper-warp-tools^|telegram-notifications^|swap-positions^|name-logo^|rotary-settle^|rotary-shape-check]
 exit /b 1

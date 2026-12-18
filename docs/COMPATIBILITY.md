@@ -13,7 +13,7 @@ Swap Positions uses verified native move constructors on both hashes above. The 
 
 Name + Logo uses a text adapter for the exact **2.2.01** hash. The user validated flat JCZ batch engraving with addon 0.7.1. Batch progression and observer behavior have standalone checks. See [native findings](name-logo-compatibility.md) and [manual checks](../addons/name-logo/README.md#manual-validation).
 
-Rotary Settle Delay is restricted to the exact **2.2.01** hash and the JCZ rotary dialog. See the [static bindings](lightburn-2.2.01.md#rotary-settle-delay) and [operator checks](../addons/rotary-settle/README.md#verification).
+Rotary Assistant is restricted to the exact **2.2.01** hash and JCZ Galvo. See the static bindings for [rotary settling](lightburn-2.2.01.md#rotary-settle-delay) and [shape validation](lightburn-2.2.01.md#rotary-shape-check), and the [operator checks](../addons/rotary-settle/README.md#verification).
 
 ```powershell
 Get-FileHash -LiteralPath 'C:\Program Files\LightBurn\LightBurn.exe' -Algorithm SHA256

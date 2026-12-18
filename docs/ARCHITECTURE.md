@@ -40,10 +40,15 @@ lightburn-addons/
       tests/                 Standalone layout, transform, CSV and UTF-8 checks
       build.cmd              Standalone name/logo checks
     rotary-settle/
-      README.md              Rotary delay setup and manual checks
-      src/                   Settle timing and native rotary dialog integration
+      README.md              Rotary Assistant workflow and delay checks
+      src/                   Assistant panel and native settle timer integration
       tests/                 Standalone wait and cancellation checks
       build.cmd              Standalone rotary settle checks
+    rotary-shape-check/
+      README.md              Shape-size workflow and manual checks
+      src/                   Size comparison and native project/settings adapter
+      tests/                 Axis and size-limit checks
+      build.cmd              Standalone rotary shape checks
   docs/
     COMPATIBILITY.md          Shared compatibility entry point
     PORTING_WITH_REA.md       Static compatibility investigation workflow
@@ -75,4 +80,4 @@ Standalone checks do not start LightBurn. Interactive validation belongs to the 
 
 Name + Logo is mounted in the same bridge, after the selection and Qt helpers. Its layout, CSV parser and batch sequence are independent of Qt and LightBurn. A hash-gated native adapter clones editable text for previews, then uses one text-edit node and one logo-move node in a single Undo group. Flat JCZ batch mode observes the native Live Framing window and prepares records between jobs. The operator uses LightBurn's Start or foot switch. `build.cmd name-logo` runs the standalone checks. The `NameLogo/` section shares the existing INI.
 
-Rotary Settle Delay filters the native rotary job timer only during a settling interval in JCZ whole-shape mode. It uses a monotonic clock and leaves the separate input polling timer active. Its `RotarySettle/` section shares the existing INI. `build.cmd rotary-settle` runs the standalone checks.
+Rotary Assistant presents shape validation, test pattern insertion, and settle settings in one native panel. The shape tools read the active device's rotary preferences for the check and pattern orientation. The settle observer independently filters the native rotary job timer during a JCZ whole-shape settling interval and leaves the input polling timer active. Delay settings use the existing INI section `RotarySettle/`. The individual checks remain available through `build.cmd rotary-shape-check` and `build.cmd rotary-settle`.
