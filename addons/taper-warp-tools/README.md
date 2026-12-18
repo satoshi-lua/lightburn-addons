@@ -35,30 +35,17 @@ Each tool can save its own geometry profiles. Both tools share engraving-positio
 
 ## Screenshots
 
-![Taper Warp v2 and Dual Taper Warp showing two black vessels with silver engraving](docs/screenshots/vessel-previews.png)
+These illustrations show the current panels with the integrated **3D** tab selected. The vessels and sample engravings are rendered with the included viewer.
 
-*3D previews rendered with the included viewer and sample artwork.*
+### Taper Warp v2
 
-The editor screenshots below show the 2D preview and placement workflow.
+![Taper Warp v2 with the 3D preview, geometry profile, deformation, design offset and saved placement controls](docs/screenshots/taper-warp-v2-current.png)
 
-**Dual Taper Warp** previews compensation across three vessel zones. The dialog shows the selected geometry and engraving position profiles.
+### Dual Taper Warp
 
-![Dual Taper Warp with saved geometry and position profiles and a three-zone vessel preview](docs/screenshots/dual-taper-warp.png)
-
-**Place Geometry Reference** lets you move or rotate the T1 rectangle on the LightBurn canvas. Select **Confirm Position** when it is in place.
-
-![Selected horizontal T1 rectangle on the LightBurn canvas beside the Confirm Position and Cancel buttons](docs/screenshots/place-geometry-reference.png)
-
-**Save Position Profile** shows the captured coordinates and rotation so you can check them before naming the profile.
-
-![Save Position Profile dialog showing the captured X and Y coordinates and a 90-degree counterclockwise rotation](docs/screenshots/save-position-profile.png)
-
-**Taper Warp v2** shows the compensated design inside the virtual reference rectangle. The selected position profile controls where the result goes on the canvas.
-
-![Taper Warp v2 with a virtual reference rectangle, Distance from top control, and saved engraving position](docs/screenshots/taper-warp-v2-dialog.png)
+![Dual Taper Warp with the 3D preview, both straight sections, curve strength and export controls](docs/screenshots/dual-taper-warp-current.png)
 
 Open either tool from **Addons**. This menu also contains **About LightBurn Addons…** with the extension version and contact information.
-
 
 ## Compatibility
 
