@@ -16,7 +16,7 @@ This is an unofficial project, maintained independently of LightBurn Software. T
 | [Name + Logo](addons/name-logo/README.md) | Editable names with a fixed right edge, CSV/TXT batches, JCZ Live Framing and offline simulation | Flat JCZ batch engraving user-validated on LightBurn 2.2.01 with addon 0.7.1 |
 | [Rotary Assistant](addons/rotary-settle/README.md) | Checks selected shapes, inserts a shape-size test pattern, and configures a wait after rotary positioning in whole-shape mode | User-validated on LightBurn 2.2.01 with JCZ Galvo and addon 0.7.23 |
 
-All addons currently use the same launcher and native bridge. Telegram setup is separate from the vector tools. See the [roadmap](ROADMAP.md) for planned work.
+All addons currently use the same launcher and native bridge. Telegram setup is separate from the vector tools.
 
 Fresh builds include both measurement-driven vessel shapes in the 3D viewer. See the [Taper Warp Tools installation guide](addons/taper-warp-tools/INSTALL.md#3d-preview) for the default geometry and optional local meshes.
 

@@ -7,7 +7,6 @@ lightburn-addons/
   README.md                  Addon catalog and project introduction
   INSTALL.md                 Installation entry point
   CONTRIBUTING.md            Contribution workflow
-  ROADMAP.md                 Planned work and current status
   AGENTS.md                  AI-agent instructions
   build.cmd                  Root build entry point
   package.cmd                Explicit packaging entry point
