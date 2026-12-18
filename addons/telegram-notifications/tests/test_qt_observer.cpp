@@ -1,6 +1,6 @@
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
-#include "../src/qt_event_observer.h"
+#include "../../../runtime/bridge/qt_event_observer.h"
 #include <cassert>
 #include <filesystem>
 #include <iostream>

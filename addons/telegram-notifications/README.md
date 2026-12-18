@@ -1,20 +1,21 @@
 # Telegram Notifications
 
+![Illustration showing bot setup and test message controls](docs/screenshots/telegram-notifications.png)
+
+*Panel illustration with placeholder credentials.*
+
 Part of [LightBurn Addons](../../README.md). Sends a Telegram message when LightBurn reports a completed engraving operation.
 
-**Status:** implemented and validated by the user in LightBurn 2.2.01 with the rotary/split workflow. Automatic completion observation is restricted to the investigated LightBurn **2.2.01 Windows x64 executable hash** in the [research notes](../../docs/telegram-notifications-research.md). Initial investigation covers Galvo workflows; the reported manual validation covers the user's rotary/split setup. LightBurn 2.1.04 keeps its warp tools and can use Telegram connection tests, but automatic notifications cannot be enabled there.
+**Status:** implemented and validated by the user in LightBurn 2.2.01 with the rotary/split workflow. Automatic completion observation is restricted to the investigated LightBurn **2.2.01 Windows x64 executable hash** in the [research notes](../../docs/compatibility/telegram-notifications.md). Initial investigation covers Galvo workflows; the reported manual validation covers the user's rotary/split setup. LightBurn 2.1.04 keeps its warp tools and can use Telegram connection tests, but automatic notifications cannot be enabled there.
 
 ## Install and connect your bot
 
-This addon is currently mounted in the same native bridge and launcher as Taper Warp Tools. No extra DLL, Python service, Telegram desktop installation, or hosted server is needed.
-
-1. Run root `build.cmd` from an x64 Visual Studio tools prompt. The integrated launcher and bridge are in `addons/taper-warp-tools/build/`.
-2. Save your work and close LightBurn. Run `TaperWarpTools.exe` yourself and open **Addons > Telegram Notifications...**.
-3. Paste the token provided by [BotFather](https://t.me/BotFather) into **Bot token**. The field masks the token.
-4. Open your bot's private chat in Telegram and send `/start`.
-5. Click **Find chat**. If exactly one private chat with a `/start` message is present in the returned updates, its numeric ID is placed in **Chat ID**. This does not save or enable notifications.
-6. Check the ID and click **Send test message**. Verify that the message reaches your own Telegram chat.
-7. Check **Notify when an operation finishes** and click **Save**. Close the panel and perform the manual checks below.
+1. Open LightBurn using the [shared launcher](../../INSTALL.md), then choose **Addons → Telegram Notifications…**.
+2. Paste the token provided by [BotFather](https://t.me/BotFather) into **Bot token**. The field masks the token.
+3. Open your bot's private chat in Telegram and send `/start`.
+4. Click **Find chat**. If exactly one private chat with a `/start` message is present in the returned updates, its numeric ID is placed in **Chat ID**.
+5. Check the ID and click **Send test message**. Verify that the message reaches your own Telegram chat.
+6. Check **Notify when an operation finishes** and click **Save**. Close the panel and perform the manual checks below.
 
 Use a dedicated bot. Find chat does not remove webhooks, acknowledge updates, or choose between multiple private chats. If discovery reports a webhook/conflicting reader or multiple chats, use your own known Chat ID manually or a dedicated bot. Groups can be configured with a numeric group Chat ID and the necessary bot permissions; automatic discovery intentionally selects only private chats.
 
@@ -66,4 +67,4 @@ addons\telegram-notifications\build\test_qt_observer.exe "C:\Program Files\Light
 
 This loads QtCore into a test process, constructs a QCoreApplication and private QObjects, and verifies passive delivery and removal. It does not launch or attach to LightBurn. The initial check was run against Qt 6.11.2; the exact host build remains gated separately.
 
-Implementation references: [Telegram Bot API](https://core.telegram.org/bots/api#sendmessage), [QObject event filters](https://doc.qt.io/qt-6/qobject.html#installEventFilter), and the local [static investigation](../../docs/telegram-notifications-research.md).
+Implementation references: [Telegram Bot API](https://core.telegram.org/bots/api#sendmessage), [QObject event filters](https://doc.qt.io/qt-6/qobject.html#installEventFilter), and the local [static investigation](../../docs/compatibility/telegram-notifications.md).

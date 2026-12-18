@@ -1,28 +1,6 @@
-# Install Taper Warp Tools
+# Taper Warp Tools manual checks
 
-1. Check that you have one of the exact **Windows x64** builds listed below.
-2. For a local source checkout, run root `build.cmd` from an x64 Visual Studio tools prompt and use `addons/taper-warp-tools/build/`. If using a portable archive, extract it to a fresh writable folder, such as a folder in Documents. Keep `TaperWarpTools.exe`, `native_bridge_v0723.dll`, and the `viewer/` folder together.
-3. Save your work, close LightBurn, and run `TaperWarpTools.exe`. If the launcher cannot find LightBurn in the default location, it opens a file picker. If you have multiple installations, pass the path to the one you want to use.
-4. In LightBurn, select vector artwork and open **Addons → Taper Warp v2** or **Addons → Dual Taper Warp**. The **Addons** menu appears after **Help**.
-
-| LightBurn | Executable SHA-256 |
-| --- | --- |
-| 2.1.04 | `68a80dabab4b05c3773a231d3aaaa0adf64df61b4bee2aeced6fa369b0ef149b` |
-| 2.2.01 | `1c7c1d2d0843535bcd3188b569ca2b1ace5c1281eb0324de9aa881ebb65b4b3b` |
-
-To specify a different LightBurn location, open Command Prompt in the launcher folder and run the launcher with the full path.
-
-```bat
-TaperWarpTools.exe "D:\Apps\LightBurn\LightBurn.exe"
-```
-
-The launcher creates and verifies a local copy of `LightBurn.exe` in a hash-specific folder under `backups/` before loading the tools. The extension saves preferences in `taper-tools.ini`. If a check fails, record the exact step and check `launcher-error.log` and `bridge.log` in the launcher folder.
-
-## Update without losing profiles
-
-Geometry and engraving-position profiles are stored in `taper-tools.ini` beside the launcher. If you continue using the same launcher folder, keep that file in place. If you move to a new folder, close LightBurn and copy the existing `taper-tools.ini` into the new launcher folder before using the tools. Keep a copy of the old settings until you have checked the profiles. Do not overwrite your settings with someone else's file.
-
-REA is not required to build or use these tools. It is used by maintainers to investigate new LightBurn builds.
+Start with the [shared installation and update guide](../../INSTALL.md).
 
 ## Test both tools
 
@@ -68,5 +46,3 @@ Repeat the placement check with **Apply compensation** cleared. At **0°**, veri
 3. Reopen **Taper Warp v2** and click **Apply**. Verify the warped outlines, unchanged height, selection, layers, and groups. Include a nested group and a separate object in the same selection. Use **Undo** once to restore the original artwork, then **Redo** once to restore the warped result.
 4. Undo the warp to start from the original artwork. Repeat **Cancel**, **Apply**, **Undo** and **Redo** with **Dual Taper Warp**. Use nonzero straight sections and change the curve setting so you can identify the transition in the preview and the result.
 5. On a build with project pages, repeat **Apply**, **Undo** and **Redo** with each tool on a non-default page. Check that the edit stays on that page.
-
-To use LightBurn without the extension, close it and reopen it from its usual shortcut. To remove the extension, close LightBurn and delete the launcher folder after saving any backups or preferences you want to keep.

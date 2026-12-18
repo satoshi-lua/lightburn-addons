@@ -35,7 +35,11 @@ Each tool can save its own geometry profiles. Both tools share engraving-positio
 
 ## Screenshots
 
-These screenshots show the 2D preview and placement workflow.
+![Taper Warp v2 and Dual Taper Warp showing two black vessels with silver engraving](docs/screenshots/vessel-previews.png)
+
+*3D previews rendered with the included viewer and sample artwork.*
+
+The editor screenshots below show the 2D preview and placement workflow.
 
 **Dual Taper Warp** previews compensation across three vessel zones. The dialog shows the selected geometry and engraving position profiles.
 
@@ -55,7 +59,6 @@ These screenshots show the 2D preview and placement workflow.
 
 Open either tool from **Addons**. This menu also contains **About LightBurn Addons…** with the extension version and contact information.
 
-Version 0.4.0 mounts [Telegram Notifications](../telegram-notifications/README.md) in the same menu and bridge. It has separate settings in Windows Credential Manager and does not change warp or placement profiles.
 
 ## Compatibility
 
@@ -66,25 +69,11 @@ The Windows x64 launcher verifies the full executable SHA-256 and checks the map
 | 2.1.04 | `68a80dabab4b05c3773a231d3aaaa0adf64df61b4bee2aeced6fa369b0ef149b` | Existing adapter carried forward |
 | 2.2.01 | `1c7c1d2d0843535bcd3188b569ca2b1ace5c1281eb0324de9aa881ebb65b4b3b` | Integrated 3D studio update user-validated with addon 0.7.15. Static checks and standalone tests passed. |
 
-See the [installation guide](INSTALL.md) for local builds, optional portable installs, profile preservation, and manual test steps. See the collection-wide [compatibility guide](../../docs/COMPATIBILITY.md) for verification boundaries.
+Use the [shared installation guide](../../INSTALL.md) to build and launch the tools or preserve profiles during an update. See the [manual checks](INSTALL.md) and [compatibility guide](../../docs/compatibility/README.md) for verification details.
 
 ## Build locally
 
-Install Visual Studio 2022 or Build Tools with the x64 C++ tools and Windows SDK. Open **x64 Native Tools Command Prompt for VS** in this addon folder (`addons/taper-warp-tools/`). Root `build.cmd` delegates to this script as well.
-
-```bat
-build.cmd
-```
-
-The script builds the launcher and DLL in `build/` and runs the compensation, preview and build-profile tests without starting LightBurn. Building requires neither the Qt SDK nor any LightBurn files. Packaging is optional. Only when an archive is explicitly needed, create the portable ZIP and its SHA-256 checksum from this addon folder:
-
-```bat
-package.cmd
-```
-
-The package is written to `dist/`.
-
-See the [REA porting guide](../../docs/PORTING_WITH_REA.md) for updating the adapter when LightBurn releases a new build.
+See the [shared build and test guide](../../docs/development/BUILD.md). The warp viewer assets and tests stay with this addon. The [REA porting guide](../../docs/development/PORTING_WITH_REA.md) covers adapting to new LightBurn builds.
 
 ## Contact
 

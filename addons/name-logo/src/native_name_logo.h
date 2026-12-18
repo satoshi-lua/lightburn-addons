@@ -3,7 +3,7 @@
 #include "native_text_state.h"
 #include "artwork_state.h"
 #include "batch.h"
-#include "../../telegram-notifications/src/qt_event_observer.h"
+#include "../../../runtime/bridge/qt_event_observer.h"
 #include <memory>
 #include <cwctype>
 #include <commdlg.h>
@@ -49,7 +49,7 @@ struct Source {
  ~Source(){releaseList(roots);}
  Source() {
   if(!available())throw std::runtime_error("Name + Logo currently requires the verified LightBurn 2.2.01 build.");
-  auto selected=swap_ui::selection();
+  auto selected=editorSelection();
   if(!selected||selected->size<1||selected->size>3)throw std::runtime_error(tr("Selecciona un texto editable y un logo vectorial, o el grupo que contiene ambos.","Select one editable text and one vector logo, or a group containing both."));
   std::vector<void*> artwork;
   for(int64_t i=0;i<selected->size;++i){
@@ -102,7 +102,7 @@ struct Source {
  }
  void validate()const {
   if(*reinterpret_cast<void**>(base+profile->projectPointer)!=project)throw std::runtime_error("The project changed. Use selected pair again.");
-  auto selected=swap_ui::selection();if(!selected||selected->size!=roots.size)throw std::runtime_error("Select the captured pair again, or use Use selected pair.");
+  auto selected=editorSelection();if(!selected||selected->size!=roots.size)throw std::runtime_error("Select the captured pair again, or use Use selected pair.");
   void* onlyArtworkRoot=nullptr;
   int artworkRoots=0;
   for(int64_t i=0;i<roots.size;++i){auto p=roots.data[i];
@@ -264,7 +264,7 @@ struct Dialog {
    auto p=source->prepare(lineText(nameEdit),spinValue(height)/unitScale);auto layout=plan(p.get());source->apply(std::move(p),layout);
    settings.set("gap",spinValue(gap)/unitScale);settings.set("height",spinValue(height)/unitScale);settings.set("maxWidth",spinValue(width)/unitScale);
    settings.set("shrink",checked(shrink));settings.set("align",align.index()+1);settings.sync();
-   setText(status,tr("Aplicado. Puedes grabar y después elegir el siguiente nombre.","Applied. You can engrave, then choose the next name."));GeometryReference::refreshSelection();
+   setText(status,tr("Aplicado. Puedes grabar y después elegir el siguiente nombre.","Applied. You can engrave, then choose the next name."));refreshEditorSelection();
   }catch(const std::exception& e){error(e.what());}
  }
  void preflight() const {

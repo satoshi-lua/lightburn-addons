@@ -4,7 +4,7 @@ Contributions can be small: a clear bug report, a checked translation, improved 
 
 ## Before you begin
 
-Read the [addon catalog](README.md#addons) and [compatibility notes](docs/COMPATIBILITY.md). For a new addon or a substantial change, open a proposal describing the user workflow and expected behavior before investing in implementation.
+Read the [addon catalog](README.md#addons) and [compatibility notes](docs/compatibility/README.md). For a new addon or a substantial change, open a proposal describing the user workflow and expected behavior before investing in implementation.
 
 An open-source license has not yet been selected. Discuss intended contribution and redistribution terms with the maintainer before submitting substantial code or assets. Do not assume a license or add one without the maintainer's decision.
 
@@ -18,7 +18,7 @@ Remove bot tokens, credentials, personal information, and private artwork from a
 
 1. Keep addon-specific code, tests, build scripts, and screenshots in `addons/<addon-id>/`.
 2. Keep changes focused. Preserve existing settings and behavior unless the change explicitly calls for a migration.
-3. Run `build.cmd` from the root in an x64 Visual Studio tools prompt. It builds the integrated tools and runs all addons' standalone tests without launching LightBurn. Telegram tests use fake responses, never real bot credentials or network sends.
+3. Follow the [build and test guide](docs/development/BUILD.md) and run `build.cmd` in an x64 Visual Studio tools prompt. Telegram tests use fake responses and synthetic settings.
 4. Update the affected addon documentation and shared compatibility notes when behavior or support changes.
 5. In the pull request, explain the user-visible change, checks performed, and any checks still pending. Distinguish static evidence, standalone tests, and manual verification.
 
@@ -26,7 +26,7 @@ Building does not package a release. Run `package.cmd` only when a portable arch
 
 ## LightBurn compatibility
 
-Follow the [REA porting guide](docs/PORTING_WITH_REA.md). Keep version-dependent interfaces bound to exact executable hashes, preserve previous build support, and keep proprietary analysis inputs outside the repository. Never attempt to bypass licensing, activation, trial limits, or paid features.
+Follow the [REA porting guide](docs/development/PORTING_WITH_REA.md). Keep version-dependent interfaces bound to exact executable hashes, preserve previous build support, and keep proprietary analysis inputs outside the repository. Never attempt to bypass licensing, activation, trial limits, or paid features.
 
 The user performs interactive LightBurn checks. AI agents must not launch LightBurn, load an addon into it, or operate its editor. Record what needs manual validation instead.
 
