@@ -1,15 +1,5 @@
 #pragma once
 
-static void* visibleEditWindow(void* object,int depth=0) {
- if(depth>40)return nullptr;
- if(qt<bool(*)(void*,const char*)>(L"Qt6Core.dll","?inherits@QObject@@QEBA_NPEBD@Z")(object,"EditWindow")&&
-    qt<bool(*)(void*)>(L"Qt6Widgets.dll","?isVisible@QWidget@@QEBA_NXZ")(object))return object;
- auto children=qt<const List*(*)(void*)>(L"Qt6Core.dll","?children@QObject@@QEBAAEBV?$QList@PEAVQObject@@@@XZ")(object);
- for(int64_t i=0;i<children->size;++i)
-  if(auto editor=visibleEditWindow(children->data[i],depth+1))return editor;
- return nullptr;
-}
-
 class GeometryReference {
  static constexpr int toolLayer=30;
  void* project=nullptr;
@@ -93,18 +83,6 @@ public:
   dtw::Point result{double(bounds[0])+double(bounds[2])/2,double(bounds[1])+double(bounds[3])/2};
   if(!dtw::validPosition(result))return std::nullopt;
   return result;
- }
- static void refreshSelection() {
-  // Placement may start just as the user switches to another application.
-  DWORD foregroundProcess=0;
-  GetWindowThreadProcessId(GetForegroundWindow(),&foregroundProcess);
-  if(foregroundProcess!=GetCurrentProcessId()||!IsWindowEnabled(mainHwnd))return;
-  // Restore the active top-level window before setting focus on its canvas.
-  qt<void(*)(void*)>(L"Qt6Widgets.dll","?activateWindow@QWidget@@QEAAXXZ")(mainWidget);
-  if(auto editor=visibleEditWindow(mainWidget)) {
-   fn<void(*)(void*)>(profile->updateToolSelection)(editor);
-   qt<void(*)(void*)>(L"Qt6Widgets.dll","?setFocus@QWidget@@QEAAXXZ")(editor);
-  }
  }
  std::optional<dtw::Rotation> rotation(dtw::Rotation initial,bool yUp) const {
   if(currentProject()!=project||!contains(shape))return std::nullopt;

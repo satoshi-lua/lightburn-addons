@@ -1,8 +1,12 @@
 # Name + Logo
 
+![Illustration showing fixed-right-edge layout and a sample CSV name](docs/screenshots/name-logo.png)
+
+*Panel illustration with sample artwork and names.*
+
 Lay out a variable name with a vector logo before it, keeping the **right edge of the name fixed**. This is useful for pens where different names must end at the same engraving position.
 
-Available as **Addons → Name + Logo…** in the integrated 0.7.1 launcher. The native adapter targets the verified Windows x64 LightBurn **2.2.01** executable. The user validated the flat JCZ batch engraving workflow. Compilation and standalone checks passed. [Compatibility](../../docs/COMPATIBILITY.md)
+Available as **Addons → Name + Logo…** in the integrated 0.7.1 launcher. The native adapter targets the verified Windows x64 LightBurn **2.2.01** executable. The user validated the flat JCZ batch engraving workflow. Compilation and standalone checks passed. [Compatibility](../../docs/compatibility/README.md)
 
 ## Select a template
 
@@ -88,4 +92,4 @@ Use a copy of a project first:
 - In flat JCZ Live Framing, verify that both Start and the foot switch use the displayed name, that Stop keeps the current name, and that a completed job changes both the frame and the next engraving geometry. Check both the regular frame and a selected fixed T1/T2 guide.
 - Verify an extra pedal press during a transition or after the last row is ignored. Check that a pre-existing Stop At limit is preserved and that another addon still works after closing the batch.
 
-See [native interface findings](../../docs/name-logo-compatibility.md) for the verification boundary.
+See [native interface findings](../../docs/compatibility/name-logo.md) for the verification boundary.

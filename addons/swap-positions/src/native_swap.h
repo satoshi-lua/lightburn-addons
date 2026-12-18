@@ -10,9 +10,6 @@ static bool english() {
  auto name=utf8(title);stringFree(title);name.erase(std::remove(name.begin(),name.end(),'&'),name.end());return name.find("Laser Tools")!=std::string::npos;
 }
 static std::string tr(const char* es,const char* en){return english()?en:es;}
-static List* selection() {
- auto gui=*reinterpret_cast<byte**>(base+profile->editorContext);return gui?reinterpret_cast<List*>(gui+0xe8):nullptr;
-}
 static bool descendant(void* group,void* target,int depth=0) {
  if(depth>30)return true;
  if(type(group)!=10)return false;
@@ -30,7 +27,7 @@ static swap_positions::Bounds bounds(void* object) {
 struct Snapshot {
  List originals{};void* project=nullptr;std::array<swap_positions::Bounds,2> boxes{};swap_positions::Plan move;
  Snapshot() {
-  auto selected=selection();
+  auto selected=editorSelection();
   if(!selected||selected->size!=2)throw std::runtime_error(tr("Selecciona exactamente dos objetos o grupos. Cada grupo cuenta como un objeto.","Select exactly two objects or groups. Each group counts as one object."));
   if(!profile->makeUndoMoveShape)throw std::runtime_error("Swap Positions is unavailable for this LightBurn build.");
   if(!selected->data[0]||selected->data[0]==selected->data[1])throw std::runtime_error("Select two different objects.");
@@ -47,7 +44,7 @@ struct Snapshot {
  ~Snapshot(){releaseList(originals);}
  Snapshot(const Snapshot&)=delete;Snapshot& operator=(const Snapshot&)=delete;
  void validate()const {
-  auto selected=selection();
+  auto selected=editorSelection();
   if(*reinterpret_cast<void**>(base+profile->projectPointer)!=project||!selected||selected->size!=2||
      !((selected->data[0]==originals.data[0]&&selected->data[1]==originals.data[1])||(selected->data[0]==originals.data[1]&&selected->data[1]==originals.data[0])))throw std::runtime_error("The project or selection changed. Reopen Swap Positions.");
   for(int i=0;i<2;i++) {
@@ -106,7 +103,7 @@ struct Dialog {
 };
 static void open() {
  if(active||opening)return;active=true;
- try{Snapshot snapshot;{Dialog dialog(snapshot);dialog.run();}GeometryReference::refreshSelection();}
+ try{Snapshot snapshot;{Dialog dialog(snapshot);dialog.run();}refreshEditorSelection();}
  catch(const std::exception& e){NativeString message(e.what());MessageBoxW(mainHwnd,at<const wchar_t*>(&message,8),L"Swap Positions",MB_OK|MB_ICONINFORMATION);}
  active=false;
 }

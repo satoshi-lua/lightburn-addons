@@ -1,7 +1,7 @@
 #pragma once
 // Mounted by the current bridge after its Qt UI helpers are defined.
 #include "telegram_service.h"
-#include "qt_event_observer.h"
+#include "../../../runtime/bridge/qt_event_observer.h"
 #include "completion_identity.h"
 
 namespace telegram_ui {
