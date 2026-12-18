@@ -53,6 +53,16 @@ The matched executable and PDB identify `RotaryRunner_Galvo::timerEvent` at RVA 
 
 The state machine has standalone timing and cancellation checks. The maintainer validated the rotary delay with addon 0.7.18. The manual confirmation did not itemize the interruption cases.
 
+## Rotary Shape Check
+
+Static inspection of the matching executable identified `Protocol_JCZFiber::GetGalvoRotarySettings` at RVA `0x8daa50`. It reads the active device preferences into a native structure. The axis at offset `0x08` selects X for zero and Y for one. Offset `0x49` holds `rotarySplitByShape`, and offset `0x54` holds `rotaryMaxShapeSize` in millimeters. The native rotary planner compares the shape span along that axis with the maximum and allows equality.
+
+The adapter reads the editor selection and enumerates members of selected groups through the existing shape links. It guards selection replacement against a change in the active page or editor selection. The virtual `ContainsEnabledCuts` predicate and the existing tool-layer predicate filter non-output objects. The bridge's native `Shape::GetBounds` binding supplies document bounds. The report covers those bounds before the native rotary planner runs. The maintainer confirmed the Rotary Assistant workflow with addon 0.7.23.
+
+Like `MainWindow::SelectOpenShapes`, the selection button uses `UndoUngroupSingleShapes` at RVA `0x1c6b60` for matching group members, followed by `UndoChangeSelection` with the resulting individual objects. The undo group first captures and clears the old selection so Undo can restore it after restoring any groups that were emptied by extraction.
+
+The test pattern inserts six native rectangles and selects them with one undo group. It uses the current-layer getter at RVA `0x62db70`, as observed in `RectTool::BasicCreateShape`, and the existing rectangle constructor binding. The pattern is centered using the workspace dimensions at offsets `0xb8` and `0xbc` in the JCZ device settings, the same fields read by the rotary dialog.
+
 ## Verification status
 
 For the 3D layer display, the PDB symbols and instructions in both exact builds confirm that `Shape::GetLayer` follows the `CutSetting*` at shape +`0x18` to the owner layer at setting +`0x58`. Flattening and compound splitting carry the setting across to the path. `IsFilled` recognizes fill and offset-fill sublayers, and `IsCut` recognizes line sublayers. The adapter reads these modes for the viewer. [Manual layer-mode check](../addons/taper-warp-tools/INSTALL.md#3d-preview).

@@ -115,49 +115,13 @@ static void initialize() noexcept {
  }catch(const std::exception& e){enabled=false;log(std::string("Rotary settle unavailable: ")+e.what());}
 }
 
-static void open() {
- if(!observer)return;
- const bool english=englishUI();
- const auto tr=[english](const char* es,const char* en){return english?en:es;};
- try {
-  const auto destroy=[](void* p){deleteQtObject(p);};
-  void* window=allocate(0x100);
-  qt<void*(*)(void*,void*,int)>(widgets,"??0QDialog@@QEAA@PEAVQWidget@@V?$QFlags@W4WindowType@Qt@@@@@Z")(window,mainWidget,0);
-  const std::unique_ptr<void,decltype(destroy)> close(window,destroy);
-  const NativeString title(tr("Espera del rotativo","Rotary Settle Delay"));
-  qt<void(*)(void*,const void*)>(widgets,"?setWindowTitle@QWidget@@QEAAXAEBVQString@@@Z")(window,&title);
-  auto root=boxLayout(true,window);
-  const NativeString caption(tr("Activar con Run Whole Shapes, If Possible","Enable with Run Whole Shapes, If Possible"));
-  auto check=allocate(0x100);
-  qt<void*(*)(void*,const void*,void*)>(widgets,"??0QCheckBox@@QEAA@AEBVQString@@PEAVQWidget@@@Z")(check,&caption,window);
-  setChecked(check,enabled);addWidget(root,check);
-  auto spin=allocate(0x100);
-  qt<void*(*)(void*,void*)>(widgets,"??0QSpinBox@@QEAA@PEAVQWidget@@@Z")(spin,window);
-  qt<void(*)(void*,int,int)>(widgets,"?setRange@QSpinBox@@QEAAXHH@Z")(spin,0,rotary_settle::maxDelayMs);
-  qt<void(*)(void*,int)>(widgets,"?setValue@QSpinBox@@QEAAXH@Z")(spin,delayMs);
-  const NativeString units(" ms");
-  qt<void(*)(void*,const void*)>(widgets,"?setSuffix@QSpinBox@@QEAAXAEBVQString@@@Z")(spin,&units);
-  auto row=boxLayout(false);
-  addWidget(row,label(window,tr("Espera después del giro","Pause after rotation")),1);
-  addWidget(row,spin);addLayout(root,row);
-  setEnabled(spin,enabled);
-  connectCallback(check,"?toggled@QAbstractButton@@QEAAX_N@Z","?staticMetaObject@QAbstractButton@@2UQMetaObject@@B",widgets,window,[check,spin]{setEnabled(spin,checked(check));});
-  auto footer=boxLayout(false);
-  addWidget(footer,button(window,tr("Guardar","Save"),[window]{
-   qt<void(*)(void*)>(widgets,"?accept@QDialog@@UEAAXXZ")(window);
-  }));
-  addWidget(footer,button(window,tr("Cancelar","Cancel"),[window]{
-   qt<void(*)(void*)>(widgets,"?reject@QDialog@@UEAAXXZ")(window);
-  }));
-  addLayout(root,footer);
-  if(qt<int(*)(void*)>(widgets,"?exec@QDialog@@UEAAHXZ")(window)!=1)return;
-  const bool newEnabled=checked(check);
-  const int newDelay=qt<int(*)(void*)>(widgets,"?value@QSpinBox@@QEBAHXZ")(spin);
-  NativeSettings settings;
-  settings.set("RotarySettle/enabled",newEnabled);
-  settings.set("RotarySettle/delayMs",newDelay);
-  if(!settings.sync())throw std::runtime_error(tr("No se pudo guardar la espera del rotativo.","Could not save the rotary delay."));
-  delayMs=newDelay;enabled=newEnabled;
- }catch(const std::exception& e){MessageBoxA(mainHwnd,e.what(),"Rotary Settle Delay",MB_OK|MB_ICONERROR);}
+static bool saveDelay(bool newEnabled,int newDelay) {
+ NativeSettings settings;
+ settings.set("RotarySettle/enabled",newEnabled);
+ settings.set("RotarySettle/delayMs",newDelay);
+ if(!settings.sync())return false;
+ delayMs=newDelay;
+ enabled=newEnabled;
+ return true;
 }
 }
