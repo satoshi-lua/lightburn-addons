@@ -4,7 +4,7 @@ Contributions can be small: a clear bug report, a checked translation, improved 
 
 ## Before you begin
 
-Read the [addon catalog](README.md#addons), [roadmap](ROADMAP.md), and [compatibility notes](docs/COMPATIBILITY.md). For a new addon or a substantial change, open a proposal describing the user workflow and expected behavior before investing in implementation.
+Read the [addon catalog](README.md#addons) and [compatibility notes](docs/COMPATIBILITY.md). For a new addon or a substantial change, open a proposal describing the user workflow and expected behavior before investing in implementation.
 
 An open-source license has not yet been selected. Discuss intended contribution and redistribution terms with the maintainer before submitting substantial code or assets. Do not assume a license or add one without the maintainer's decision.
 
