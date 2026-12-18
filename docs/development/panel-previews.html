@@ -40,11 +40,34 @@ input[type=checkbox]{accent-color:#376caa}
 .items span:first-child{background:#e3eeff}
 hr{border:0;border-top:1px solid #e1e6ed;width:100%;margin:4px 0}
 small{color:#4d5c70}
+.warp-mode{max-width:1220px}
+.warp-layout{display:grid;grid-template-columns:278px minmax(0,1fr);gap:14px}
+.warp-sidebar{display:grid;align-content:start;gap:10px}
+.warp-sidebar section{padding:10px 12px}
+.warp-sidebar input[type=range]{width:100%;padding:0;accent-color:#376caa}
+.warp-sidebar .field{gap:8px}
+.warp-sidebar .range-line{width:108px;display:flex;gap:5px;align-items:center;white-space:nowrap}
+.warp-sidebar .range-line span{background:none;border:0;padding:0;min-width:35px}
+.warp-tabs{display:flex;gap:3px}
+.warp-tabs button{border-radius:5px 5px 0 0;padding:4px 18px}
+.warp-tabs .active{background:#e3eeff}
+.warp-view{border:1px solid #bdc8d8;border-radius:0 5px 5px 5px;overflow:hidden;background:#edf3f9}
+.warp-view iframe{display:block;border:0;width:100%;height:515px}
+.warp-mode[data-warp-panel="dual-taper-warp"] .warp-view iframe{height:605px}
+.warp-view img{display:block;width:100%}
+.warp-placement{display:grid;grid-template-columns:235px 1fr;gap:16px}
+.warp-placement select{max-width:100%}
+.warp-placement .row{margin-top:6px}
+.warp-placement h2{grid-column:1/-1;margin-bottom:-10px}
+.warp-placement button{white-space:nowrap}
+.warp-placement .field{justify-content:flex-start}
+.warp-mode .body{font-size:14px}
 @media(max-width:680px){main{padding:14px}.columns{grid-template-columns:1fr}.menu-layout{grid-template-columns:1fr 236px}.menu span{padding:4px 6px}}
+@media(max-width:780px){.warp-layout,.warp-placement{grid-template-columns:1fr}}
 </style>
 <main>
   <nav aria-label="Panel illustrations">
-    <a href="?panel=addons-menu">Addons menu</a><a href="?panel=rotary-assistant">Rotary Assistant</a><a href="?panel=name-logo">Name + Logo</a><a href="?panel=swap-positions">Swap Positions</a><a href="?panel=telegram-notifications">Telegram Notifications</a>
+    <a href="?panel=addons-menu">Addons menu</a><a href="?panel=taper-warp-v2">Taper Warp v2</a><a href="?panel=dual-taper-warp">Dual Taper Warp</a><a href="?panel=rotary-assistant">Rotary Assistant</a><a href="?panel=name-logo">Name + Logo</a><a href="?panel=swap-positions">Swap Positions</a><a href="?panel=telegram-notifications">Telegram Notifications</a>
   </nav>
   <div id="illustration"></div>
 </main>
@@ -119,10 +142,82 @@ small{color:#4d5c70}
     </div>
   </article>
 </template>
+<template id="warp-panel">
+  <article>
+    <header><span data-warp="title"></span><span>×</span></header>
+    <div class="body">
+      <div class="warp-layout">
+        <div class="warp-sidebar">
+          <section>
+            <h2>Vessel geometry</h2>
+            <label>Geometry profile <select><option data-warp="profile"></option></select></label>
+            <div class="row"><button>Save as…</button><button>Update</button></div>
+            <div class="field">Top diameter <span data-warp="top"></span></div>
+            <div class="field" data-dual>Upper straight <span>60.00 mm</span></div>
+            <div class="field">Bottom diameter <span data-warp="bottom"></span></div>
+            <div class="field" data-dual>Lower straight <span>20.00 mm</span></div>
+            <div class="field"><label data-warp="heightLabel"></label><span data-warp="height"></span></div>
+            <div class="field" data-dual>Curve strength <div class="range-line"><input type="range" aria-label="Curve strength" value="49"><span>49%</span></div></div>
+            <div class="field" data-dual>Transition <span>28.00 mm</span></div>
+            <div class="field">Deformation <div class="range-line"><input type="range" aria-label="Deformation" value="100"><span>100%</span></div></div>
+            <label><input type="checkbox" checked> Apply compensation</label>
+          </section>
+          <section>
+            <h2>Design position</h2>
+            <div class="field">Distance from top <span data-warp="offset"></span></div>
+            <input type="range" aria-label="Distance from top" value="50">
+            <div class="row"><button>Center vertically</button></div>
+            <small>Design height is preserved.</small>
+          </section>
+          <p>Selection: 46.00 × 50.00 mm<br><small>Vectors are converted to subdivided paths.</small></p>
+        </div>
+        <div>
+          <div class="warp-tabs"><button class="active">3D</button><button>2D</button></div>
+          <div class="warp-view" id="warp-view">
+            <img src="../../addons/taper-warp-tools/docs/screenshots/vessel-previews.png" alt="Sample vessel previews rendered by the 3D viewer">
+          </div>
+        </div>
+      </div>
+      <section class="warp-placement">
+        <h2>Engraving position</h2>
+        <div>
+          <label>Position profile <select><option data-warp="profile"></option></select></label>
+          <div class="row"><button>Save as…</button><button>Update</button></div>
+        </div>
+        <div>
+          <label><input type="checkbox" checked> Place at saved position</label>
+          <div data-warp="placement"></div>
+          <div class="field">Placement rotation <select><option>90° counterclockwise</option></select></div>
+          <button>Place Geometry Reference…</button>
+        </div>
+      </section>
+      <div class="row end"><button class="primary">Apply</button><button>Cancel</button></div>
+    </div>
+  </article>
+</template>
 <script>
 const panel = new URL(location.href).searchParams.get("panel");
-const template = document.getElementById(panel || "addons-menu");
-document.getElementById("illustration").append(template.content.cloneNode(true));
+const warpPanels = {
+  "taper-warp-v2": {title:"Taper Warp v2",profile:"20 oz Tumbler",top:"87.00 mm",bottom:"73.00 mm",heightLabel:"Reference height",height:"143.00 mm",offset:"46.50 mm",placement:"X 127.00 mm · Y 100.00 mm · Area center"},
+  "dual-taper-warp": {title:"Dual Taper Warp",profile:"4-in-1 Cooler",top:"80.00 mm",bottom:"70.00 mm",heightLabel:"Total height",height:"108.00 mm",offset:"29.00 mm",placement:"X 109.75 mm · Y 100.00 mm · Area center"}
+};
+const warp = warpPanels[panel];
+const template = document.getElementById(warp ? "warp-panel" : panel || "addons-menu");
+const illustration = document.getElementById("illustration");
+illustration.append(template.content.cloneNode(true));
+if (warp) {
+  const main = document.querySelector("main");
+  main.classList.add("warp-mode");
+  main.dataset.warpPanel = panel;
+  illustration.querySelectorAll("[data-warp]").forEach(field => { field.textContent = warp[field.dataset.warp]; });
+  if (panel === "taper-warp-v2") illustration.querySelectorAll("[data-dual]").forEach(field => field.remove());
+  if (window.warpDemoPage) {
+    const viewer = document.createElement("iframe");
+    viewer.title = warp.title + " 3D preview";
+    viewer.srcdoc = window.warpDemoPage;
+    document.getElementById("warp-view").replaceChildren(viewer);
+  }
+}
 if (panel) {
   document.querySelector("nav").hidden = true;
   document.body.classList.add("capture");
