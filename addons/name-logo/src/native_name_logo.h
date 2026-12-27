@@ -166,13 +166,16 @@ static void lineSet(void* edit,const std::string& text){NativeString s(text);qt<
 struct Dialog;
 static Dialog* active=nullptr;
 struct Dialog {
- NativeSettings settings{false};std::unique_ptr<Source> source;
+ static constexpr int logoOffsetStepsPerMm=10;
+ NativeSettings settings{std::string{"NameLogo/"}};std::unique_ptr<Source> source;
  void *window=nullptr,*loop=nullptr,*preview=nullptr,*status=nullptr,*applyButton=nullptr,*nameEdit=nullptr,*fileLabel=nullptr,*record=nullptr;
  void *right=nullptr,*gap=nullptr,*height=nullptr,*width=nullptr,*shrink=nullptr,*header=nullptr,*column=nullptr,*compare=nullptr;
- void *previous=nullptr,*next=nullptr,*openBatchButton=nullptr,*simulateButton=nullptr;PresetPicker align,mode,delimiter;
+ void *previous=nullptr,*next=nullptr,*openBatchButton=nullptr,*simulateButton=nullptr;PresetPicker mode,delimiter;
+ void *logoOffsetSlider=nullptr,*logoOffsetLabel=nullptr;
  NativeBatch* nativeBatch=nullptr;
  name_logo::Rows rows;std::vector<std::string> list;size_t index=0;std::string lastKey,file;
- double unitScale=1,anchorY=0;std::string unit="mm";UINT_PTR timer=0;bool busy=false,ready=false;int lastMode=-2;
+ double unitScale=1,anchorY=0,capturedLogoOffsetMm=0;std::string unit="mm";UINT_PTR timer=0;
+ bool busy=false,ready=false;int lastMode=-2,capturedLogoOffsetStep=0;
  ~Dialog(){if(timer)KillTimer(nullptr,timer);active=nullptr;if(window)deleteQtObject(window);if(loop)deleteQtObject(loop);}
  void* spin(void* layout,const std::string& caption,double value,double low,double high,bool dimension=true) {
   auto row=boxLayout(false);addWidget(row,label(window,caption),1);auto p=allocate(0x100);
@@ -189,8 +192,37 @@ struct Dialog {
   addWidget(layout,label(window,caption));picker.combo=allocate(0x100);qt<void*(*)(void*,void*)>(L"Qt6Widgets.dll","??0QComboBox@@QEAA@PEAVQWidget@@@Z")(picker.combo,window);
   int i=0;for(auto& choice:choices)picker.insert(i++,choice);picker.select(selected-1);addWidget(layout,picker.combo);
  }
+ bool editorYUp() const {
+  auto coord=*reinterpret_cast<byte**>(base+profile->coordinateMode);
+  if(!coord)throw std::runtime_error("The editor orientation is unavailable.");
+  return !coord[3];
+ }
+ double logoOffsetMm() const {
+  const int step=sliderValue(logoOffsetSlider);
+  return step==capturedLogoOffsetStep?capturedLogoOffsetMm:step/double(logoOffsetStepsPerMm);
+ }
+ void showLogoOffset() {
+  const double value=logoOffsetMm()*unitScale;
+  std::ostringstream display;display.imbue(std::locale::classic());
+  if(value>0)display<<'+';
+  display<<std::fixed<<std::setprecision(std::abs(unitScale-1)<.0001?3:4)<<value<<" "<<unit;
+  setText(logoOffsetLabel,display.str());
+ }
+ void captureLogoOffset(double offsetMm) {
+  capturedLogoOffsetMm=offsetMm;
+  capturedLogoOffsetStep=int(std::lround(offsetMm*logoOffsetStepsPerMm));
+  // Keep the imported value at its nearest position and leave the middle step for zero.
+  if(capturedLogoOffsetStep==0&&offsetMm!=0)capturedLogoOffsetStep=offsetMm>0?1:-1;
+  const int limit=std::max(20*logoOffsetStepsPerMm,std::abs(capturedLogoOffsetStep)+5*logoOffsetStepsPerMm);
+  qt<void(*)(void*,int,int)>(L"Qt6Widgets.dll","?setRange@QAbstractSlider@@QEAAXHH@Z")(logoOffsetSlider,-limit,limit);
+  sliderSet(logoOffsetSlider,capturedLogoOffsetStep);showLogoOffset();
+ }
  void capture() {
-  auto captured=std::make_unique<Source>();auto b=bounds(captured->textShape);anchorY=b.y+b.height/2;
+  auto captured=std::make_unique<Source>();auto b=bounds(captured->textShape);
+  const bool yUp=editorYUp();
+  anchorY=b.y+b.height/2;
+  captureLogoOffset(name_logo::logoOffsetFromCanvas(captured->logoBox,anchorY,yUp));
+  setEnabled(logoOffsetSlider,true);
   spinSet(right,b.x*unitScale+b.width*unitScale);
   spinSet(height,at<float>(captured->model.get(),0x1d0)*captured->world[3]*unitScale);
   if(!source)spinSet(gap,std::max(0.,b.x-captured->logoBox.x-captured->logoBox.width)*unitScale);
@@ -199,15 +231,14 @@ struct Dialog {
  void error(const std::string& e){setText(status,e);setEnabled(applyButton,false);ready=false;}
  void safeCapture(){try{capture();}catch(const std::exception& e){error(e.what());}}
  std::string key()const {
-  std::ostringstream o;o.imbue(std::locale::classic());o<<std::setprecision(17)<<lineText(nameEdit)<<';'<<spinValue(right)<<';'<<spinValue(gap)<<';'<<spinValue(height)<<';'<<spinValue(width)<<';'<<checked(shrink)<<';'<<align.index()<<';'<<mode.index()<<';'<<checked(compare);return o.str();
+  std::ostringstream o;o.imbue(std::locale::classic());o<<std::setprecision(17)<<lineText(nameEdit)<<';'<<spinValue(right)<<';'<<spinValue(gap)<<';'<<spinValue(height)<<';'<<spinValue(width)<<';'<<checked(shrink)<<';'<<sliderValue(logoOffsetSlider)<<';'<<mode.index()<<';'<<checked(compare);return o.str();
  }
  name_logo::Plan plan(void* p)const {
-  auto coord=*reinterpret_cast<byte**>(base+profile->coordinateMode);if(!coord)throw std::runtime_error("The editor orientation is unavailable.");
   return name_logo::plan(bounds(p),source->logoBox,spinValue(right)/unitScale,spinValue(gap)/unitScale,anchorY,
-   static_cast<name_logo::Align>(align.index()+1),!coord[3],spinValue(width)/unitScale,checked(shrink));
+   logoOffsetMm(),editorYUp(),spinValue(width)/unitScale,checked(shrink));
  }
  void render(const Paths& textPaths,const name_logo::Plan& p,void* target=nullptr) {
-  bool yUp=false;auto coord=*reinterpret_cast<byte**>(base+profile->coordinateMode);if(coord)yUp=!coord[3];
+  const bool yUp=editorYUp();
   struct Sample {Paths text;name_logo::Plan layout;std::string caption;};
   std::vector<Sample> samples{{textPaths,p,tr("Nombre actual","Current name")}};
   if(!target&&checked(compare)&&mode.index()==0&&!list.empty()) {
@@ -247,6 +278,7 @@ struct Dialog {
   int currentMode=mode.index();if(currentMode!=lastMode){lastMode=currentMode;if(currentMode==0&&!list.empty())lineSet(nameEdit,list[index]);}
   auto k=key();if(k==lastKey)return;busy=true;lastKey=k;
   try {
+   showLogoOffset();
    source->validate();
    bool csv=mode.index()==0;
    setEnabled(openBatchButton,csv&&!list.empty());
@@ -263,7 +295,7 @@ struct Dialog {
    lastKey.clear();update();if(!ready||!source)return;
    auto p=source->prepare(lineText(nameEdit),spinValue(height)/unitScale);auto layout=plan(p.get());source->apply(std::move(p),layout);
    settings.set("gap",spinValue(gap)/unitScale);settings.set("height",spinValue(height)/unitScale);settings.set("maxWidth",spinValue(width)/unitScale);
-   settings.set("shrink",checked(shrink));settings.set("align",align.index()+1);settings.sync();
+   settings.set("shrink",checked(shrink));settings.sync();
    setText(status,tr("Aplicado. Puedes grabar y después elegir el siguiente nombre.","Applied. You can engrave, then choose the next name."));refreshEditorSelection();
   }catch(const std::exception& e){error(e.what());}
  }
@@ -385,7 +417,7 @@ struct Dialog {
   }catch(const std::exception& e){error(e.what());}
  }
  void build() {
-  settings.prefix="NameLogo/";unitScale=*reinterpret_cast<float*>(base+profile->unitScale);
+  unitScale=*reinterpret_cast<float*>(base+profile->unitScale);
   if(!std::isfinite(unitScale)||unitScale<=0||unitScale>1000)throw std::runtime_error("Invalid editor units.");unit=utf8(*reinterpret_cast<String*>(base+profile->unitSuffix));
   window=allocate(0x100);qt<void*(*)(void*,void*,int)>(L"Qt6Widgets.dll","??0QDialog@@QEAA@PEAVQWidget@@V?$QFlags@W4WindowType@Qt@@@@@Z")(window,mainWidget,0x0b);
   NativeString title("Name + Logo");qt<void(*)(void*,const void*)>(L"Qt6Widgets.dll","?setWindowTitle@QWidget@@QEAAXAEBVQString@@@Z")(window,&title);
@@ -397,7 +429,13 @@ struct Dialog {
   gap=spin(g,tr("Separación del logo","Logo gap"),settings.get("gap",2)*unitScale,0,1000*unitScale);
   height=spin(g,tr("Altura del texto","Text height"),settings.get("height",8.55)*unitScale,.01*unitScale,1000*unitScale);
   width=spin(g,tr("Ancho máximo del nombre","Maximum name width"),settings.get("maxWidth",55)*unitScale,.1*unitScale,10000*unitScale);
-  combo(g,align,tr("Alineación vertical del logo","Logo vertical alignment"),{tr("Centro","Center"),tr("Arriba","Top"),tr("Abajo","Bottom")},std::clamp(int(settings.get("align",0)),0,2));
+  auto logoOffsetRow=boxLayout(false);
+  addWidget(logoOffsetRow,label(window,tr("Desplazamiento vertical del logo","Logo vertical offset")),1);
+  logoOffsetLabel=label(window,"");addWidget(logoOffsetRow,logoOffsetLabel);addLayout(g,logoOffsetRow);
+  logoOffsetSlider=allocate(0x100);
+  qt<void*(*)(void*,int,void*)>(L"Qt6Widgets.dll","??0QSlider@@QEAA@W4Orientation@Qt@@PEAVQWidget@@@Z")(logoOffsetSlider,1,window);
+  addWidget(g,logoOffsetSlider);setEnabled(logoOffsetSlider,false);
+  captureLogoOffset(0);
   shrink=check(g,tr("Comprimir nombres largos solo en X","Compress long names in X only"),settings.get("shrink",1)!=0);addWidget(left,geometry);
   auto data=groupBox(window,tr("Nombre / lista","Name / list")),d=boxLayout(true,data);
   combo(d,mode,tr("Origen","Source"),{tr("Manual","Manual"),tr("CSV / lista","CSV / list")});

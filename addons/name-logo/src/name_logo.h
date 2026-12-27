@@ -26,18 +26,20 @@ inline Matrix inverse(const Matrix& m) {
  r[4]=-r[0]*m[4]-r[2]*m[5];r[5]=-r[1]*m[4]-r[3]*m[5];return r;
 }
 inline Point vector(const Matrix& m,Point p){return {m[0]*p.x+m[2]*p.y,m[1]*p.x+m[3]*p.y};}
-enum class Align {Center,Top,Bottom};
+inline double logoOffsetFromCanvas(Bounds logo,double textCenterY,bool yUp) {
+ const double delta=logo.y+logo.height/2-textCenterY;
+ return yUp?delta:-delta;
+}
 struct Plan {Point text,logo;double xScale=1;Bounds textBox,logoBox;};
-inline Plan plan(Bounds text,Bounds logo,double right,double gap,double centerY,Align align,bool yUp,double maxWidth,bool shrink) {
+inline Plan plan(Bounds text,Bounds logo,double right,double gap,double centerY,double logoOffsetMm,bool yUp,double maxWidth,bool shrink) {
  if(!valid(text)||!valid(logo)||!std::isfinite(right)||std::abs(right)>1e6||!std::isfinite(gap)||gap<0||gap>1e5||
- !std::isfinite(centerY)||!std::isfinite(maxWidth)||maxWidth<=0||maxWidth>1e5)throw std::runtime_error("Check the text and layout dimensions.");
+ !std::isfinite(centerY)||!std::isfinite(logoOffsetMm)||!std::isfinite(maxWidth)||maxWidth<=0||maxWidth>1e5)
+  throw std::runtime_error("Check the text and layout dimensions.");
  Plan p;p.xScale=shrink?std::min(1.,maxWidth/text.width):1.;
  if(!shrink&&text.width>maxWidth+.001)throw std::runtime_error("The name exceeds the maximum width. Enable horizontal compression or increase the limit.");
  p.textBox={right-text.width*p.xScale,centerY-text.height/2,text.width*p.xScale,text.height};
  p.text={p.textBox.x-text.x*p.xScale,p.textBox.y-text.y};
- double y=p.textBox.y+(text.height-logo.height)/2;
- if(align==Align::Top)y=p.textBox.y+(yUp?text.height-logo.height:0);
- if(align==Align::Bottom)y=p.textBox.y+(yUp?0:text.height-logo.height);
+ double y=centerY-logo.height/2+(yUp?logoOffsetMm:-logoOffsetMm);
  p.logoBox={p.textBox.x-gap-logo.width,y,logo.width,logo.height};
  p.logo={p.logoBox.x-logo.x,p.logoBox.y-logo.y};
  if(!valid(p.textBox)||!valid(p.logoBox))throw std::runtime_error("The resulting position is out of range.");return p;

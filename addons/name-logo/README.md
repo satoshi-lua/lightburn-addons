@@ -28,7 +28,7 @@ Open **Name + Logo…**. The panel captures the template's current right edge, f
 - **Text height:** font height; differences between letters can produce different visible outline heights.
 - **Maximum name width:** limit for the name alone, excluding the logo and gap.
 - **Compress long names in X only:** names exceeding the width are compressed horizontally. Shorter names retain their natural width. When disabled, names exceeding the limit cannot be applied.
-- **Logo vertical alignment:** center, top or bottom of the name's visible outline. Logo dimensions stay unchanged.
+- **Logo vertical offset:** position the logo on the canvas before opening the addon, or click **Use selected pair** to capture its new position. The slider starts at the captured offset and shows it in the editor's units. Drag right to raise the logo or left to lower it. Zero centers the logo on the name. The same offset is used for each name in a batch.
 
 The preview displays the actual vector outlines and a dashed guide at the fixed right edge. Changing controls or choosing a name affects only the preview until **Apply**.
 
@@ -68,7 +68,7 @@ The panel stays open while the editor is usable. **Apply** edits the existing te
 
 If you change the source objects, selection or project while the panel is open, capture the selection again before applying. After Undo/Redo, use **Use selected pair** to refresh the source. Closing the panel keeps changes already applied.
 
-Layout preferences use a separate `NameLogo/` section in the existing `taper-tools.ini`. Existing warp profiles, engraving positions and Telegram settings are untouched. The list remains in memory for the current panel session; names and CSV contents are not written to preferences or logs.
+Layout preferences use a separate `NameLogo/` section in the existing `taper-tools.ini`. The logo's vertical offset comes from the selected artwork each time it is captured. The list remains in memory for the current panel session. Names and CSV contents stay out of preferences and logs.
 
 ## Build and checks
 
@@ -83,7 +83,7 @@ Use a copy of a project first:
 - Select a grouped pair, then repeat with separate text/logo objects.
 - Apply short and long names. Confirm a constant right edge and gap, unchanged logo size and text height, and compression only when required.
 - Test an accented name in the installed template font and compare preview with the resulting artwork.
-- Test top/center/bottom alignment, non-mm units, and a translated parent group.
+- Place the logo above or below the name on the canvas and confirm the preview imports the offset. Move it again and use **Use selected pair** to refresh the preview. Repeat with non-mm units and a translated parent group.
 - Load comma/semicolon CSV files and a TXT list, with and without headers. Verify **Next** alone does not change the canvas.
 - Verify the panel leaves normal engraving controls usable, and the chosen name/logo stay in place during engraving.
 - Verify one Undo/Redo restores/reapplies both changes; refresh the template afterward.

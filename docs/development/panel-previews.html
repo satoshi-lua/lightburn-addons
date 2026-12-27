@@ -27,6 +27,8 @@ p:last-child{margin-bottom:0}
 .field span,input,select{font:inherit;background:white;border:1px solid #c8d3e1;border-radius:4px;padding:4px 7px;color:#26374e}
 .field span{min-width:90px;text-align:right}
 input[type=checkbox]{accent-color:#376caa}
+.logo-offset{width:100%;padding:0;accent-color:#376caa}
+.logo-offset-field span{min-width:0;white-space:nowrap;background:none;border:0;padding:0}
 .columns{display:grid;grid-template-columns:285px 1fr;gap:14px}
 .preview{min-height:240px;background:#f1f5fa;display:grid;place-content:center;border-radius:5px;margin:10px 0;overflow:hidden}
 .preview svg{width:100%;height:auto}
@@ -106,12 +108,13 @@ small{color:#4d5c70}
           <div class="field">Logo gap <span>2.000 mm</span></div>
           <div class="field">Text height <span>8.550 mm</span></div>
           <div class="field">Maximum name width <span>55.000 mm</span></div>
-          <div class="field">Logo vertical alignment <span>Center</span></div>
+          <label class="field logo-offset-field" for="logo-offset">Logo vertical offset <span>+0.800 mm</span></label>
+          <input class="logo-offset" id="logo-offset" type="range" min="-20" max="20" step="0.1" value="0.8">
           <label><input type="checkbox" checked> Compress long names in X only</label>
         </section>
         <section><h2>Name / list</h2><div class="field">Source <span>CSV / list</span></div><p><button>Load CSV / TXT…</button></p><p>sample-names.csv</p><div class="row"><button>Previous</button>2 / 5<button>Next</button></div></section></div>
         <div><h2>Current name preview</h2><label><input type="checkbox"> Compare with first and last records</label>
-        <div class="preview"><svg viewBox="0 0 520 180" aria-label="Logo and example name aligned to a fixed right edge"><path d="M475 24v132" fill="none" stroke="#7094be" stroke-dasharray="5 4"/><circle cx="204" cy="90" r="20" stroke="#335f98" stroke-width="2" fill="none"/><path d="m194 100 10-21 10 21m-16-7h13" stroke="#335f98" stroke-width="2" fill="none"/><text x="471" y="102" text-anchor="end" fill="#213c67" font-size="39" font-family="Georgia, serif">Sofia Rivera</text></svg></div>
+        <div class="preview"><svg viewBox="0 0 520 180" aria-label="Logo and example name aligned to a fixed right edge"><path d="M475 24v132" fill="none" stroke="#7094be" stroke-dasharray="5 4"/><g transform="translate(0 -4)" stroke="#335f98" stroke-width="2" fill="none"><circle cx="204" cy="90" r="20"/><path d="m194 100 10-21 10 21m-16-7h13"/></g><text x="471" y="102" text-anchor="end" fill="#213c67" font-size="39" font-family="Georgia, serif">Sofia Rivera</text></svg></div>
         <div class="row"><button>Prepare batch and frame…</button><button>Simulate batch…</button></div></div>
       </div>
       <div class="row end"><button class="primary">Apply</button><button>Close</button></div>

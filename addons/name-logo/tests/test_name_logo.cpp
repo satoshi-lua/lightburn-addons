@@ -5,6 +5,7 @@
 #include <cassert>
 #include <iostream>
 #include <functional>
+#include <limits>
 
 using namespace name_logo;
 static bool near(double a,double b){return std::abs(a-b)<.0001;}
@@ -83,20 +84,40 @@ int main(){
  variable=0;write(native_text::modeOffset,variable);assert(native_text::support(original.data())==native_text::Support::Normal);
  Bounds logo{142,96,6,8};
  for(bool yUp:{false,true})for(double length:{20.,40.,80.}){
-  auto p=plan({150,98,length,8},logo,179.34,2,102,Align::Center,yUp,55,true);
+  const Bounds text{150,98,length,8};
+  auto p=plan(text,logo,179.34,2,102,0,yUp,55,true);
   assert(near(p.textBox.x+p.textBox.width,179.34));
   assert(near(p.textBox.x-(p.logoBox.x+p.logoBox.width),2));
   assert(near(p.textBox.height,8)&&near(p.logoBox.width,6)&&near(p.logoBox.height,8));
   assert(near(p.textBox.width,std::min(length,55.)));
   assert(near(150*p.xScale+p.text.x,p.textBox.x));
   assert(near((150+length)*p.xScale+p.text.x,179.34));
-  auto top=plan({150,98,length,8},{142,92,6,4},179.34,2,102,Align::Top,yUp,55,true);
-  auto bottom=plan({150,98,length,8},{142,92,6,4},179.34,2,102,Align::Bottom,yUp,55,true);
-  assert(near(top.logoBox.y,yUp?102:98));assert(near(bottom.logoBox.y,yUp?98:102));
+  assert(near(p.logoBox.y,98));
+  for(double offset:{-2.4,0.,1.3}){
+   const Bounds shortLogo{142,92,6,4};
+   auto shifted=plan(text,shortLogo,179.34,2,102,offset,yUp,55,true);
+   auto otherName=plan({150,96,length,12},shortLogo,179.34,2,102,offset,yUp,55,true);
+   assert(near(shifted.logoBox.y,100+(yUp?offset:-offset)));
+   assert(near(shifted.logoBox.y,otherName.logoBox.y)&&near(shortLogo.y+shifted.logo.y,shifted.logoBox.y));
+   assert(near(shifted.logoBox.x,p.logoBox.x)&&near(shifted.logoBox.height,shortLogo.height));
+   assert(near(shifted.text.x,p.text.x)&&near(shifted.text.y,p.text.y)&&near(shifted.xScale,p.xScale));
+  }
+  for(double logoY:{93.527,100.,105.115}){
+   const Bounds placedLogo{142,logoY,6,4};
+   const double textCenterY=text.y+text.height/2;
+   const double imported=logoOffsetFromCanvas(placedLogo,textCenterY,yUp);
+   const double delta=logoY+placedLogo.height/2-textCenterY;
+   assert(near(imported,yUp?delta:-delta));
+   auto fromCanvas=plan(text,placedLogo,179.34,2,textCenterY,imported,yUp,55,true);
+   auto nextName=plan({150,96,30,12},placedLogo,179.34,2,textCenterY,imported,yUp,55,true);
+   assert(near(fromCanvas.logoBox.y,logoY)&&near(fromCanvas.logo.y,0));
+   assert(near(nextName.logoBox.y,logoY)&&near(nextName.logo.y,0));
+  }
  }
- fails([&]{plan({0,0,80,8},logo,179,2,100,Align::Center,false,55,false);});
- fails([&]{plan({0,0,20,8},logo,179,-2,100,Align::Center,false,55,true);});
- fails([&]{plan({0,0,20,0},logo,179,2,100,Align::Center,false,55,true);});
+ fails([&]{plan({0,0,80,8},logo,179,2,100,0,false,55,false);});
+ fails([&]{plan({0,0,20,8},logo,179,-2,100,0,false,55,true);});
+ fails([&]{plan({0,0,20,0},logo,179,2,100,0,false,55,true);});
+ fails([&]{plan({0,0,20,8},logo,179,2,100,std::numeric_limits<double>::infinity(),false,55,true);});
  Matrix parent{0,2,-3,0,120,80},world{1,0,0,1,150,100};
  auto inv=inverse(parent),local=multiply(inv,world),restored=multiply(parent,local);
  for(size_t i=0;i<6;++i)assert(near(restored[i],world[i]));
