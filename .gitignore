@@ -1,5 +1,6 @@
 /build/
 /dist/
+/runtime/compatibility/__pycache__/
 /addons/*/build/
 /addons/*/dist/
 /.rea/

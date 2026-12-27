@@ -14,6 +14,20 @@ Get-FileHash -LiteralPath $lightBurnExe -Algorithm SHA256
 (Get-Item -LiteralPath $lightBurnExe).VersionInfo
 ```
 
+Run the [static compatibility checker](../../runtime/compatibility/check_lightburn.py) with Python 3.9 or newer from the repository root. Point it at the extracted application executable and keep the companion Qt DLLs beside it.
+
+```powershell
+python runtime/compatibility/check_lightburn.py C:\comparison\target\LightBurn.exe --reference C:\comparison\baseline\LightBurn.exe
+```
+
+The JSON report identifies the existing runtime profile, checks the recorded guard, and samples native dependencies by addon. With a verified reference, it compares each sampled 32-byte instruction window at its original RVA and reports exact byte matches elsewhere in executable sections. It also checks selected Qt exports and compares those DLLs by hash. Exact samples elsewhere are leads for inspection. The report cannot establish call signatures, object layouts, or actual execution behavior, and it does not enable an unknown build.
+
+When both builds ship PDBs, use the [symbol comparison tool](../../runtime/compatibility/compare_lightburn_symbols.py) with Python 3.9 or newer. Keep the matching PDB beside each executable. The tool checks the PE CodeView GUID and age before resolving names. Without `--objdump` it still matches symbols. With GNU objdump, it also compares instruction context around the unnamed globals in the runtime profile. Review any ambiguous or missing result in disassembly.
+
+```powershell
+python runtime/compatibility/compare_lightburn_symbols.py C:\comparison\target\LightBurn.exe --reference C:\comparison\baseline\LightBurn.exe --objdump objdump
+```
+
 ## 2. Recover the native interfaces in REA
 
 Read the installed `reverse-engineer-anything` skill when available and discover the actual REA MCP tool schemas in the session. Open the baseline and target in turn with `open_binary`. Confirm the reported PE architecture and SHA-256 each time. Retain the evidence for the first target before switching. Use the following tools when the active provider supports them.
