@@ -26,4 +26,14 @@ The maintainer confirmed the reorganized Windows build with addon 0.7.23.
 
 The [panel illustrations](panel-previews.html) use sample values. Open the HTML file locally and choose a panel from its navigation to check or update an illustration without launching LightBurn.
 
+## Build the installer
+
+After running `build.cmd`, install [Inno Setup](https://jrsoftware.org/inno-setup/downloads) 6.3 or newer. In PowerShell at the repository root, run:
+
+```powershell
+.\runtime\installer\build-installer.ps1
+```
+
+The installer is written to `dist/LightBurnAddonsSetup.exe`. Use `-CompilerPath` to point to a portable copy of `ISCC.exe`. The installer includes the built launcher, matching bridge, and standard viewer assets. It excludes local preferences, credentials, backups, and optional meshes.
+
 `package.cmd` is a separate, opt-in packaging command for portable distribution. Its output remains in `addons/taper-warp-tools/dist/`.

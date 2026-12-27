@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" role="img" aria-labelledby="title">
+  <title id="title">LightBurn Addons</title>
+  <rect x="1" y="1" width="30" height="30" rx="6" fill="#DDF2EC"/>
+  <g transform="translate(3.5 3.5) scale(.78)" fill="#104B49">
+    <path d="M7 3H12L20 14.5L16 16.5Z"/>
+    <path d="M2.5 15.5L9 12.25L11.5 15.75L8.5 17.25L16 21L24 17L23 16.5L19.25 11L29.5 16.125V21L16 27.75L2.5 21Z"/>
+  </g>
+</svg>

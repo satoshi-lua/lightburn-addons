@@ -158,9 +158,14 @@ static void installMenu() {
  telegram_ui::initialize();
  qt<void*(*)(void*)>(L"Qt6Widgets.dll","?addSeparator@QMenu@@QEAAPEAVQAction@@XZ")(addons);
  addMenuAction(addons,"About LightBurn Addons...",[]{
-  const auto text=std::string("LightBurn Addons\nTaper Warp Tools ")+lightburn::packageVersion+
-   "\n\nTaper Warp v2, Dual Taper Warp, Swap Positions, Name + Logo, Rotary Assistant and Telegram Notifications\nUnofficial tools and extensions for LightBurn.\n\nProject: https://github.com/satoshi-lua/lightburn-addons";
-  MessageBoxA(mainHwnd,text.c_str(),"About LightBurn Addons",MB_OK|MB_ICONINFORMATION);
+  const NativeString title("About LightBurn Addons");
+  const NativeString text(std::string("<p><b>LightBurn Addons ")+lightburn::packageVersion+
+   "</b></p><p>Unofficial tools and extensions for LightBurn.</p>"
+   "<p>Taper Warp v2, Dual Taper Warp, Swap Positions,<br>"
+   "Name + Logo, Rotary Assistant and Telegram Notifications</p>"
+   "<p><a href=\"https://github.com/satoshi-lua/lightburn-addons\">github.com/satoshi-lua/lightburn-addons</a></p>");
+  qt<void(*)(void*,const void*,const void*)>(L"Qt6Widgets.dll",
+   "?about@QMessageBox@@SAXPEAVQWidget@@AEBVQString@@1@Z")(mainWidget,&title,&text);
  });
  target=addons;
  connectCallback(target,"?aboutToShow@QMenu@@QEAAXXZ","?staticMetaObject@QMenu@@2UQMetaObject@@B",L"Qt6Widgets.dll",mainWidget,[]{updateMenuState();});

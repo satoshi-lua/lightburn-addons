@@ -45,7 +45,7 @@ These illustrations show the current panels with the integrated **3D** tab selec
 
 ![Dual Taper Warp with the 3D preview, both straight sections, curve strength and export controls](docs/screenshots/dual-taper-warp-current.png)
 
-Open either tool from **Addons**. This menu also contains **About LightBurn Addons…** with the extension version and contact information.
+Open either tool from **Addons**. **About LightBurn Addons…** shows the extension version and links to the project repository.
 
 ## Compatibility
 

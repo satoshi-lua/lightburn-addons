@@ -3,6 +3,7 @@
 ```text
 runtime/
   launcher/              Starts the selected LightBurn build and loads the addon bridge
+  installer/             Per-user Windows setup and shortcut creation
   bridge/                Shared Addons menu, editor access, Qt helpers, and preferences
   compatibility/         Executable profiles and image verification
   tests/                 Standalone executable-profile checks
@@ -28,6 +29,8 @@ The bridge includes the native adapters in one translation unit. The adapters us
 ## Build and settings
 
 Compile from the root with `build.cmd`. See [build and test commands](BUILD.md) for individual targets. The runtime still ships from `addons/taper-warp-tools/build/` with `TaperWarpTools.exe` as its entry point. Existing shortcuts use that path, and `taper-tools.ini` stays beside the launcher. The warp viewer assets remain with Taper Warp Tools and are copied alongside the build. Telegram keeps its token in Windows Credential Manager.
+
+Setup copies the same runtime to a per-user install directory and points the Start menu shortcut there. Its optional preference import copies an existing `taper-tools.ini` only when the destination has none.
 
 ## Add a tool
 

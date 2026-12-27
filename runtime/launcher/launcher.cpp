@@ -11,9 +11,11 @@
 #include <vector>
 #include <stdexcept>
 #include <cwctype>
+#include <winver.h>
 #include "../compatibility/verified_image.h"
 #pragma comment(lib,"comdlg32.lib")
 #pragma comment(lib,"shell32.lib")
+#pragma comment(lib,"version.lib")
 namespace fs=std::filesystem;
 static const wchar_t* defaultExecutable=L"C:\\Program Files\\LightBurn\\LightBurn.exe";
 static const auto& library=lightburn::bridgeName;
@@ -108,12 +110,47 @@ static fs::path selectExecutable() {
  return {};
 }
 
-static void run(const fs::path& home, const fs::path& executable) {
+static DWORD startLightBurn(const fs::path& executable) {
+ STARTUPINFOW si{};si.cb=sizeof(si);PROCESS_INFORMATION pi{};
+ std::wstring command=L"\""+executable.wstring()+L"\"";
+ if(!CreateProcessW(executable.c_str(),command.data(),nullptr,nullptr,FALSE,0,nullptr,executable.parent_path().c_str(),&si,&pi))
+  throw std::runtime_error("Could not start LightBurn.");
+ CloseHandle(pi.hThread);CloseHandle(pi.hProcess);
+ return pi.dwProcessId;
+}
+
+static std::wstring fileVersion(const fs::path& executable) {
+ const DWORD size=GetFileVersionInfoSizeW(executable.c_str(),nullptr);
+ if(!size)return {};
+ std::vector<char> data(size);
+ if(!GetFileVersionInfoW(executable.c_str(),0,size,data.data()))return {};
+ void* root=nullptr;UINT length=0;
+ if(!VerQueryValueW(data.data(),L"\\",&root,&length)||length<sizeof(VS_FIXEDFILEINFO))return {};
+ const auto& info=*static_cast<const VS_FIXEDFILEINFO*>(root);
+ if(info.dwSignature!=VS_FFI_SIGNATURE)return {};
+ return std::to_wstring(HIWORD(info.dwFileVersionMS))+L"."+std::to_wstring(LOWORD(info.dwFileVersionMS))+L"."+
+        std::to_wstring(HIWORD(info.dwFileVersionLS))+L"."+std::to_wstring(LOWORD(info.dwFileVersionLS));
+}
+
+static int offerPlainLightBurn(const fs::path& home,const fs::path& executable,const std::string& sha256) {
+ const auto version=fileVersion(executable);
+ std::ofstream diagnostics(home/L"launcher-error.log");
+ diagnostics<<"Unsupported LightBurn executable SHA-256: "<<sha256<<"\n";
+ std::wstring message=L"This build of LightBurn has no matching Addons compatibility profile.";
+ if(!version.empty())message+=L"\nDetected file version: "+version;
+ message+=L"\n\nOpen LightBurn normally?";
+ if(MessageBoxW(nullptr,message.c_str(),L"LightBurn Addons",MB_YESNO|MB_ICONINFORMATION|MB_DEFBUTTON2)!=IDYES)return 1;
+ startLightBurn(executable);
+ return 0;
+}
+
+static int run(const fs::path& home, const fs::path& executable) {
  if(lower(executable.filename().wstring())!=L"lightburn.exe")
   throw std::runtime_error("Select the LightBurn.exe file.");
  const lightburn::ImageFile image(executable);
- const auto* profile=lightburn::findProfile(image.sha256());
- if(!profile)throw std::runtime_error("Unsupported LightBurn executable SHA-256. Select a supported Windows x64 build of LightBurn 2.1.04 or 2.2.01.");
+ const auto hash=image.sha256();
+ const auto* profile=lightburn::findProfile(hash);
+ if(!profile)return offerPlainLightBurn(home,executable,hash);
  auto dll=home/library;if(!fs::is_regular_file(dll))throw std::runtime_error("Place "+dll.filename().u8string()+" in the same folder as the launcher.");
  auto backup=home/L"backups"/std::string(profile->sha256,8)/L"LightBurn.exe";fs::create_directories(backup.parent_path());
  if(!fs::exists(backup))fs::copy_file(executable,backup);
@@ -122,12 +159,7 @@ static void run(const fs::path& home, const fs::path& executable) {
  auto running=processes();DWORD pid=0;
  if(running.size()>1)throw std::runtime_error("Multiple LightBurn instances are running. Close the extra instances and run the launcher again.");
  if(running.size()==1)pid=running.front();
- else {
-  STARTUPINFOW si{};si.cb=sizeof(si);PROCESS_INFORMATION pi{};
-  std::wstring command=L"\""+executable.wstring()+L"\"";
-  if(!CreateProcessW(executable.c_str(),command.data(),nullptr,nullptr,FALSE,0,nullptr,executable.parent_path().c_str(),&si,&pi))throw std::runtime_error("Could not start LightBurn.");
-  pid=pi.dwProcessId;CloseHandle(pi.hThread);CloseHandle(pi.hProcess);
- }
+ else pid=startLightBurn(executable);
  auto mods=waitForHost(pid);uintptr_t hostBase=0;
  for(const auto& m:mods)if(m.name==L"lightburn.exe"){
   if(!fs::equivalent(m.path,executable)||lightburn::ImageFile(m.path).sha256()!=profile->sha256)
@@ -143,7 +175,7 @@ static void run(const fs::path& home, const fs::path& executable) {
   load(pid,dll,mods,hostBase,*profile);
  }
  for(int i=0;i<280;i++) {
-  if(read(home/L"ready.txt")==success)return;
+  if(read(home/L"ready.txt")==success)return 0;
   if(fs::exists(failure))throw std::runtime_error(read(failure));
   Sleep(250);
  }
@@ -153,11 +185,10 @@ int WINAPI wWinMain(HINSTANCE,HINSTANCE,PWSTR,int) {
  wchar_t file[32768]{};GetModuleFileNameW(nullptr,file,32768);auto home=fs::path(file).parent_path();
  try {
   const auto executable=selectExecutable();
-  if(!executable.empty())run(home,executable);
-  return 0;
+  return executable.empty()?0:run(home,executable);
  }
  catch(const std::exception& e) {
   std::ofstream(home/L"launcher-error.log")<<e.what()<<"\n";
-  MessageBoxA(nullptr,e.what(),"LightBurn - Taper Tools",MB_OK|MB_ICONINFORMATION);return 1;
+  MessageBoxA(nullptr,e.what(),"LightBurn Addons",MB_OK|MB_ICONINFORMATION);return 1;
  }
 }
