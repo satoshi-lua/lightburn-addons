@@ -6,7 +6,7 @@ Contributions can be small: a clear bug report, a checked translation, improved 
 
 Read the [addon catalog](README.md#addons) and [compatibility notes](docs/compatibility/README.md). For a new addon or a substantial change, open a proposal describing the user workflow and expected behavior before investing in implementation.
 
-An open-source license has not yet been selected. Discuss intended contribution and redistribution terms with the maintainer before submitting substantial code or assets. Do not assume a license or add one without the maintainer's decision.
+The project uses the [MIT License](LICENSE). Only submit code and assets you have permission to contribute, and include any required notices for third-party material.
 
 ## Report a bug
 

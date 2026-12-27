@@ -30,4 +30,6 @@ Report a reproducible issue, share a compatibility result, improve a guide, or p
 
 The intention of this independent project is to expand LightBurn’s capabilities and make it easier to use, with respect for LightBurn and its developers. LightBurn is a separate product. The project keeps licensing and activation checks intact.
 
-The maintainer has yet to select a repository license. For project questions, use the [issue templates](https://github.com/satoshi-lua/lightburn-addons/issues/new/choose).
+## License
+
+LightBurn Addons is available under the [MIT License](LICENSE). LightBurn and any separately licensed third-party components remain under their respective terms.

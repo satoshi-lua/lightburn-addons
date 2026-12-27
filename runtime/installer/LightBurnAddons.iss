@@ -53,6 +53,7 @@ es.DesktopShortcut=Crear un acceso directo en el escritorio
 Name: "desktopicon"; Description: "{cm:DesktopShortcut}"; Flags: unchecked
 
 [Files]
+Source: "..\..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 Source: "{#RuntimeDir}\TaperWarpTools.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#RuntimeDir}\{#BridgeFile}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#RuntimeDir}\viewer\vessel-viewer.html"; DestDir: "{app}\viewer"; Flags: ignoreversion

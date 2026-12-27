@@ -34,6 +34,6 @@ After running `build.cmd`, install [Inno Setup](https://jrsoftware.org/inno-setu
 .\runtime\installer\build-installer.ps1
 ```
 
-The installer is written to `dist/LightBurnAddonsSetup.exe`. Use `-CompilerPath` to point to a portable copy of `ISCC.exe`. The installer includes the built launcher, matching bridge, and standard viewer assets. It excludes local preferences, credentials, backups, and optional meshes.
+The installer is written to `dist/LightBurnAddonsSetup.exe`. Use `-CompilerPath` to point to a portable copy of `ISCC.exe`. The installer includes the built launcher, matching bridge, standard viewer assets, and MIT license. It excludes local preferences, credentials, backups, and optional meshes.
 
 `package.cmd` is a separate, opt-in packaging command for portable distribution. Its output remains in `addons/taper-warp-tools/dist/`.
